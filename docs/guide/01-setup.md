@@ -54,7 +54,7 @@ claude plugin marketplace add "$PWD"
 claude plugin install zstack@zstack-local
 ```
 
-Start a new session and invoke `/zstack:how` for a small read-only question. Every skill except `setup-zstack` stays explicit in Claude Code. Installation does not activate z-mode.
+Start a new session and invoke `/zstack:how` for a small read-only question. Claude Code can select `setup-zstack` for setup and `pr` when the user explicitly asks to open or update a PR or MR. Other skills require invocation by name. Installation does not activate z-mode.
 
 If you already use linked Claude Code skills, follow the [migration steps](../hosts/claude-code.md#native-plugin) first to avoid duplicates. The plugin registers `zstack:z-agent` and `zstack:comment-sicko`. It loads in place, so checkout edits apply at the next session or `/reload-plugins`; see [plugin update and removal](../hosts/claude-code.md#plugin-update-and-removal).
 

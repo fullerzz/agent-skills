@@ -30,7 +30,7 @@ cp -i agents/codex/z-agent.toml "${CODEX_HOME:-$HOME/.codex}/agents/z-agent.toml
 
 The copy prompts before overwriting an existing file. See [native agent setup](docs/hosts/codex.md#native-agents) for updates, removal, and the optional comment reviewer.
 
-Claude Code loads the same checkout in place as a native plugin: shared skills, the same `SessionStart` hook, and both agent roles. See [Claude Code plugin setup](docs/hosts/claude-code.md#native-plugin) for migration from linked skills and hook behavior. Every skill except `setup-zstack` stays explicit in Claude Code.
+Claude Code loads the same checkout in place as a native plugin: shared skills, the same `SessionStart` hook, and both agent roles. See [Claude Code plugin setup](docs/hosts/claude-code.md#native-plugin) for migration from linked skills and hook behavior. Claude Code can select `setup-zstack` for setup and `pr` when the user explicitly asks to open or update a PR or MR. Other skills require invocation by name.
 
 ```sh
 claude plugin marketplace add "$PWD"

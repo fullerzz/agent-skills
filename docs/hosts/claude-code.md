@@ -20,7 +20,7 @@ claude plugin marketplace add "$PWD"
 claude plugin install zstack@zstack-local
 ```
 
-Start a new session. Skills appear as `/zstack:how`, `/zstack:z-mode`, and so on; agent roles appear as `zstack:z-agent` and `zstack:comment-sicko`. Every skill except `setup-zstack` keeps `disable-model-invocation: true`, so `how`, `why`, z-mode, and the other workflows remain explicit in Claude Code; `setup-zstack` permits automatic selection there. Installation does not activate z-mode.
+Start a new session. Skills appear as `/zstack:how`, `/zstack:z-mode`, and so on; agent roles appear as `zstack:z-agent` and `zstack:comment-sicko`. Claude Code can select `setup-zstack` for setup and `pr` for an explicit request to open or update a PR or MR. Other skills, including `how`, `why`, and z-mode, require invocation by name. Installation does not activate z-mode.
 
 ### Session hook
 
