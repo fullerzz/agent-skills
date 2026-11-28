@@ -1,5 +1,9 @@
 # Upstream provenance
 
+## PR and MR descriptions — 2026-11-28
+
+The shared [pr skill](../skills/pr/SKILL.md) adapts visual selection and reviewer motivation from HumanLayer’s show-me and visual-pr at `4d69d20f`, and verification and merge risk from Matt Pocock’s pr at `bbadaa63`. Pocock also credits HumanLayer for the visual guidance. ZStack adds forge-specific publication, the shared body format, and a collapsed blast radius. Each upstream MIT notice ships with the skill. [HumanLayer notice](../skills/pr/references/HUMANLAYER-LICENSE.txt) · [Matt Pocock notice](../skills/pr/references/MATT-POCOCK-LICENSE.txt)
+
 ## Reframe — 2026-11-23
 
 Adapted the vocabulary workflow from [cursor/plugins#1324](https://github.com/cursor/plugins/pull/1324) at `2dd5c0ccc5b207dc23a69759871a35954082cbf7` and ambiguous-brief handling from [cursor/plugins#1326](https://github.com/cursor/plugins/pull/1326) at `9e278fe4d4ecd8bfe98b1b79bf4be662efb338cc`. The shared skill allows fewer terms when examples cannot be verified. The [MIT license](../LICENSE) retains Lauren Tan's attribution.

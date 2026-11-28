@@ -46,6 +46,7 @@ test('published docs ship license texts and the personal-use policy without an e
   for (const source of [
     'LICENSE',
     'skills/ketchup/references/HUMANLAYER-LICENSE.txt',
+    'skills/pr/references/MATT-POCOCK-LICENSE.txt',
     'node_modules/@fontsource/ibm-plex-mono/LICENSE',
     'node_modules/@fontsource-variable/schibsted-grotesk/LICENSE',
     'node_modules/vitepress/LICENSE',

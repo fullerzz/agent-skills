@@ -34,7 +34,7 @@ codex plugin marketplace add "$PWD"
 codex plugin add zstack@zstack-local
 ```
 
-Start a new session and select `zstack:how` in the skill picker for a small read-only question. Review and trust the session hook through Codex before using mode persistence. Installation does not activate z-mode. `how`, `why`, and `python-best-practices` permit automatic selection in Codex.
+Start a new session and select `zstack:how` in the skill picker for a small read-only question. Review and trust the session hook through Codex before using mode persistence. Installation does not activate z-mode. Codex can select `how`, `why`, `python-best-practices`, and `pr`. The [pr skill](../reference/workflow-skills.md#pr) handles explicit publication requests.
 
 If you already use linked Codex skills, follow the [migration steps](../hosts/codex.md#native-plugin) first to avoid duplicate skills. The plugin bundles agent files but does not register native agent roles. To add `z-agent` while keeping the plugin, run these commands from this checkout, then start a new session:
 
@@ -54,7 +54,7 @@ claude plugin marketplace add "$PWD"
 claude plugin install zstack@zstack-local
 ```
 
-Start a new session and invoke `/zstack:how` for a small read-only question. Every skill except `setup-zstack` stays explicit in Claude Code. Installation does not activate z-mode.
+Start a new session and invoke `/zstack:how` for a small read-only question. Claude Code can select `setup-zstack` for setup and `pr` when the user explicitly asks to open or update a PR or MR. Other skills require invocation by name. Installation does not activate z-mode.
 
 If you already use linked Claude Code skills, follow the [migration steps](../hosts/claude-code.md#native-plugin) first to avoid duplicates. The plugin registers `zstack:z-agent` and `zstack:comment-sicko`. It loads in place, so checkout edits apply at the next session or `/reload-plugins`; see [plugin update and removal](../hosts/claude-code.md#plugin-update-and-removal).
 

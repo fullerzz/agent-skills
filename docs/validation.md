@@ -4,6 +4,17 @@ outline: [2, 3]
 
 # Validation
 
+## PR and MR descriptions — 2026-11-28
+
+- With `push.followTags=true` and a reachable local annotated tag, the original branch refspec selected both the branch and the tag in a dry run. Adding `--no-follow-tags` selected only the branch. A push to the isolated remote advanced the branch to the intended commit and left its tag list empty.
+- A local Git fixture rejected a remote whose effective push URLs included both fork and upstream. With a verified fork remote and another branch checked out, the fully qualified source-to-source refspec published the intended topic commit and upstream `main` kept its SHA. The paginated, owner-qualified GitHub REST lookup found PR 93 on `pr-skill` targeting `main`. Same-organization fork creation was checked against the [GitHub REST contract](https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request) without creating a test PR.
+- In an isolated Git fixture with a writable upstream `main`, switching to a fresh task branch carried an unpublished commit and pending edits across. An explicit source refspec published both task commits despite a remote push default pointing at `main`. The upstream base stayed at its original SHA, unrelated staged work remained staged, and a separate fork accepted a push to its own `main`.
+- A Codex installation in a temporary `CODEX_HOME` loaded the local marketplace and installed ZStack 0.33.0. Its cached `skills/pr/` tree matched the source byte for byte. Claude Code’s `plugin validate .` listed `zstack:pr` and passed. The Hermes registration fixture exercised the shared skill directory.
+- The packaged Markdown template rendered with two headings, Change and Merge risk. Under Merge risk, visible reversibility preceded two closed sibling `details` elements. The first had the summary `:white_check_mark: Verification` and contained the rendered check list. The second had the summary `:boom: Blast Radius` and contained the affected scope.
+- Rendering the packaged template once per risk label produced a visible final paragraph after Blast Radius in all three cases.
+- Command help was checked against gh 2.106.0, fj 0.7.0, and glab 1.133.0. Codeberg’s Forgejo schema confirmed the list, create, and edit operations and the boolean draft field. Live request publication, attachment uploads, forge rendering, and natural-language invocation remain unverified.
+- The structural validator reported 64 skills and zero problems, including the project-only skill. All 199 Python tests passed. The Node suite passed 214 tests and skipped 69. It included the documentation build and license-notice checks. The full suites ran outside the sandbox after tool-launcher and process-signal failures in the sandbox.
+
 ## Papercut PR review fixes — 2026-11-26
 
 Checked on macOS ARM64 with BetterLeaks 1.10.1 and gitleaks 8.30.1, from an unsandboxed Claude Code session. The fixes answer the Codex and Pullfrog reviews of PR #92 at `a2f0c6f`.
