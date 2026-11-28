@@ -1,0 +1,56 @@
+---
+name: pr
+description: Create or update a pull request or merge request when the user invokes pr or explicitly requests publication on GitHub, Forgejo, or GitLab.
+---
+
+# PR and MR descriptions
+
+A bare invocation publishes the current task. An explicit request to open or update a PR or MR also selects this workflow. When the user asks only for wording, a preview, or a local draft, return Markdown locally and skip commits, pushes, uploads, and forge writes. “Open a draft MR” requests publication in draft state.
+
+## Prepare the change
+
+1. Resolve the forge, target repository and base, and source repository and branch. Honor an explicit request URL or number in its repository. For an existing request, read its body, title, readiness, base, and head. Confirm that the checkout corresponds to the intended source before committing or pushing. For a new request, use the requested base, stack parent, or repository default. Resolve ambiguous targets before writing.
+2. Inspect the complete base-to-head change, relevant task context, and staged, unstaged, and untracked work. Publication covers committing clearly scoped task changes and pushing the source branch as needed. Preserve unrelated work, including staged hunks. Check the actual outgoing commits and diff before pushing. If ownership is ambiguous, resolve it with the author.
+3. Read the project’s contribution guidance and check the target repository for a default PR or MR template. Use the ZStack format below. Tell the author where the repository template lives and that the project may expect it, outside the published body.
+
+## Write the body
+
+Open with one unheaded sentence explaining why this change exists. Use these three headings in order.
+
+```markdown
+<One sentence of motivation.>
+
+## Change
+
+<What changes for a caller, user, or maintainer?>
+
+## Verification
+
+<What was checked, what happened, and what relevant behavior remains unverified?>
+
+## Merge risk
+
+**Reversibility** · <One-way or two-way. Explain what a revert can recover.>
+
+<details>
+<summary>:boom: Blast Radius</summary>
+
+<Classify the impact and identify the affected users, data, or execution paths.>
+
+</details>
+```
+
+- **Change.** Use the project’s vocabulary. Include a visual only when it answers a reviewer’s question. A small diff sketch shows where behavior moved, a call tree shows who now owns it, and a screenshot shows a visible result. Choose a format the target forge can display. Preserve relevant human-written context, issue links, checklist state, and automation markers when refreshing a body.
+- **Verification.** Cite observations from the proposed change. Use before/after evidence when available. Name the focused check and its result, attribute human checks, and distinguish CI from local runs. When relevant evidence is missing, run a feasible focused check and report its outcome or the remaining gap. For a performance claim, give one primary comparison with units and link the supporting runs.
+- **Evidence attachments.** Publication includes attaching task-specific evidence to the target project on the same forge when supported. Use the returned reviewer-accessible reference beside the claim. If attachment is unavailable, describe what was observed. Keep local paths out of the published body.
+- **Merge risk.** Include both assessments on every request. For example, reverting a dropped-column migration can restore the schema while the old values require a backup. Keep reversibility visible. Inside the collapsed block, pair a classification such as “Narrow” with concrete scope, such as “Only notification deliveries retried after a provider timeout.”
+
+## Publish and verify
+
+Use a supported host publishing tool, or follow the [forge workflows](references/forges.md). Write the final Markdown to a temporary body file or pass it as a structured field. On creation, choose a descriptive title and open ready for review unless the user or repository asks for a draft. On update, preserve the title and review state unless the user asks to change them. Re-read the body immediately before updating and reconcile intervening human edits.
+
+Read back the published body, source head, base, URL, and readiness. Compare the returned Markdown with the intended text, allowing line-ending normalization. If a write times out, look up the matching request and inspect it before retrying. Complete any host-required registration, then return the verified request URL and relevant verification gaps.
+
+Keep a durable Markdown copy when requested or when publication fails, including an unverified write. Use the requested destination or a task-specific local file outside temporary storage, and give the author its path. When a forge lacks a usable publishing integration, return ready-to-paste Markdown and identify the unfinished publication step.
+
+Adapted from HumanLayer’s [show-me](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me/skills/show-me) and [visual-pr](https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/visual-pr/skills/visual-pr), and Matt Pocock’s [pr](https://github.com/mattpocock/skills/tree/bbadaa631c37af594e5a05c9cefacd9956136b18/skills/engineering/pr). [HumanLayer MIT notice](references/HUMANLAYER-LICENSE.txt) · [Matt Pocock MIT notice](references/MATT-POCOCK-LICENSE.txt).

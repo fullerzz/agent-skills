@@ -447,8 +447,9 @@ class ValidateTests(unittest.TestCase):
             policy = policy.get("policy") if isinstance(policy, dict) else None
             if not isinstance(policy, dict) or policy.get("allow_implicit_invocation") is not False:
                 implicit.add(skill.name)
-        self.assertEqual(implicit, {"how", "why", "python-best-practices"})
-        for name in implicit | {"ketchup", "in-your-own-words"}:
+        self.assertEqual(implicit, {"how", "why", "pr", "python-best-practices"})
+        self.assertIsNot(frontmatter(skills / "pr" / "SKILL.md").get("disable-model-invocation"), True)
+        for name in (implicit - {"pr"}) | {"ketchup", "in-your-own-words"}:
             self.assertIs(frontmatter(skills / name / "SKILL.md")["disable-model-invocation"], True)
 
     def test_native_plugin_requires_packaged_hook_and_license(self) -> None:

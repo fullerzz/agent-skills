@@ -35,6 +35,9 @@ export function docsNotices() {
       const humanlayer = fs.readFileSync(path.join(root, 'skills/ketchup/references/HUMANLAYER-LICENSE.txt'), 'utf8').trim();
       if (!humanlayer) throw new Error('Empty license text for HumanLayer show-me');
       sections.push(`HumanLayer show-me adaptation (MIT)\n\n${humanlayer}`);
+      const pocock = fs.readFileSync(path.join(root, 'skills/pr/references/MATT-POCOCK-LICENSE.txt'), 'utf8').trim();
+      if (!pocock) throw new Error('Empty license text for Matt Pocock pr');
+      sections.push(`Matt Pocock pr adaptation (MIT)\n\n${pocock}`);
       for (const [name, directory] of [...packages].sort(([a], [b]) => a.localeCompare(b))) {
         const files = fs.readdirSync(directory)
           .filter(file => /^(licen[cs]e|notice|copying)([.-]|$)/i.test(file)).sort()

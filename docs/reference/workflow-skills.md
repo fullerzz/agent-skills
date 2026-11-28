@@ -2,7 +2,7 @@
 
 These entries describe the workflow and style skills in this library. Each example is a chat prompt after installation. Codex uses `$skill-name`; Claude Code uses `/skill-name`. For the native plugins, use the namespaced equivalent: select `zstack:how` through the Codex skill picker or invoke `/zstack:how` in Claude Code. Replace the task details with your own files, feature, or repository.
 
-Codex permits automatic selection for the read-only `how` and `why` skills and for `python-best-practices` when working with Python; every other skill, including `setup-zstack`, requires explicit invocation. Claude Code retains explicit-only flags for `how`, `why`, and `python-best-practices`; `setup-zstack` permits implicit invocation there. Reading a companion inside an explicitly selected workflow does not change that companion’s invocation policy.
+Codex permits automatic selection for the read-only `how` and `why` skills and for `python-best-practices` when working with Python. An explicit request to open or update a pull or merge request can select `pr` in both Codex and Claude Code. In Codex every other skill, including `setup-zstack`, requires explicit invocation. Claude Code retains explicit-only flags for `how`, `why`, and `python-best-practices`; `setup-zstack` permits implicit invocation there. Reading a companion inside an explicitly selected workflow does not change that companion’s invocation policy.
 
 Delegated workflows use native host agents by default, or [Herdr execution](#herdr-workflow) when selected explicitly or automatically by z-mode in a verified live hc terminal. Native agents inherit model configuration; Herdr-launched CLIs use their own settings. Both retain bounded concurrency and isolated write ownership. Independent runs are not proof of provider diversity. Reports disclose unavailable agents and incomplete coverage. A workflow request does not independently authorize commits, publication, messages, or tracker writes.
 
@@ -792,6 +792,16 @@ Clearer technical writing with a consistent document purpose, concrete names, re
 The rules serve clarity rather than mechanical compliance. Product UI copy follows product guidelines. Counts and trees must match the repository state.
 
 [Full technical-writing instructions](https://github.com/fullerzz/agent-skills/blob/main/skills/technical-writing/SKILL.md)
+
+## PR and MR descriptions {#pr}
+
+Use `$pr` in Codex or `/pr` in Claude Code to publish the current task. “Open a draft MR against main” also selects this workflow. “Give me a local draft of the body” produces Markdown locally.
+
+The skill commits clearly scoped task changes, pushes as needed, and creates or updates the matching request. GitHub, Forgejo, and GitLab have publishing instructions. It reads back the body, branch, and readiness, then returns the request URL. Other forges without a usable integration get ready-to-paste Markdown.
+
+Every body opens with one sentence explaining why, followed by Change, Verification, and Merge risk. Reversibility stays visible. A collapsed `:boom: Blast Radius` section identifies the affected scope. The author hears about any default repository template separately. Task evidence can be attached on the same forge. A requested local copy or a failed publication leaves a durable Markdown file.
+
+[Full pr instructions](https://github.com/fullerzz/agent-skills/blob/main/skills/pr/SKILL.md)
 
 ## Python best practices {#python-best-practices}
 

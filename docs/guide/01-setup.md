@@ -34,7 +34,7 @@ codex plugin marketplace add "$PWD"
 codex plugin add zstack@zstack-local
 ```
 
-Start a new session and select `zstack:how` in the skill picker for a small read-only question. Review and trust the session hook through Codex before using mode persistence. Installation does not activate z-mode. `how`, `why`, and `python-best-practices` permit automatic selection in Codex.
+Start a new session and select `zstack:how` in the skill picker for a small read-only question. Review and trust the session hook through Codex before using mode persistence. Installation does not activate z-mode. Codex can select `how`, `why`, `python-best-practices`, and `pr`. The [pr skill](../reference/workflow-skills.md#pr) handles explicit publication requests.
 
 If you already use linked Codex skills, follow the [migration steps](../hosts/codex.md#native-plugin) first to avoid duplicate skills. The plugin bundles agent files but does not register native agent roles. To add `z-agent` while keeping the plugin, run these commands from this checkout, then start a new session:
 

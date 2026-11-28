@@ -21,8 +21,8 @@ import yaml
 from markdown_it import MarkdownIt
 from rich.console import Console
 
-# Codex opts in these skills; Claude retains explicit invocation.
-CODEX_IMPLICIT_SKILLS = {"how", "why", "python-best-practices"}
+# Codex policy is independent of the shared Claude invocation flag.
+CODEX_IMPLICIT_SKILLS = {"how", "why", "pr", "python-best-practices"}
 
 
 class YamlLoader(yaml.SafeLoader):
