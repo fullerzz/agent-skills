@@ -797,7 +797,7 @@ The rules serve clarity rather than mechanical compliance. Product UI copy follo
 
 Use `$pr` in Codex or `/pr` in Claude Code to publish the current task. “Open a draft MR against main” also selects this workflow. “Give me a local draft of the body” produces Markdown locally.
 
-The skill commits clearly scoped task changes, pushes as needed, and creates or updates the matching request. GitHub, Forgejo, and GitLab have publishing instructions. It reads back the body, branch, and readiness, then returns the request URL. Other forges without a usable integration get ready-to-paste Markdown.
+When publication starts on the target repository’s base branch, the skill switches to a fresh task branch before committing or pushing. It commits clearly scoped task changes, pushes to the source branch as needed, and creates or updates the matching request. GitHub, Forgejo, and GitLab have publishing instructions. It reads back the body, branch, and readiness, then returns the request URL. Other forges without a usable integration get ready-to-paste Markdown.
 
 Every body opens with one sentence explaining why, followed by Change and Merge risk. Under Merge risk, reversibility stays visible. Reviewers can expand `:white_check_mark: Verification` for checks and outcomes, then `:boom: Blast Radius` for the affected scope. A visible line below Blast Radius gives the overall rating (`🟢 Low risk`, `🟡 Medium risk`, or `🔴 High risk`). The author hears about any default repository template separately. Task evidence can be attached on the same forge. A requested local copy or a failed publication leaves a durable Markdown file.
 

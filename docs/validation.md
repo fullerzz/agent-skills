@@ -6,6 +6,7 @@ outline: [2, 3]
 
 ## PR and MR descriptions — 2026-11-28
 
+- In an isolated Git fixture with a writable upstream `main`, switching to a fresh task branch carried an unpublished commit and pending edits across. An explicit source refspec published both task commits despite a remote push default pointing at `main`. The upstream base stayed at its original SHA, unrelated staged work remained staged, and a separate fork accepted a push to its own `main`.
 - A Codex installation in a temporary `CODEX_HOME` loaded the local marketplace and installed ZStack 0.33.0. Its cached `skills/pr/` tree matched the source byte for byte. Claude Code’s `plugin validate .` listed `zstack:pr` and passed. The Hermes registration fixture exercised the shared skill directory.
 - The packaged Markdown template rendered with two headings, Change and Merge risk. Under Merge risk, visible reversibility preceded two closed sibling `details` elements. The first had the summary `:white_check_mark: Verification` and contained the rendered check list. The second had the summary `:boom: Blast Radius` and contained the affected scope.
 - Rendering the packaged template once per risk label produced a visible final paragraph after Blast Radius in all three cases.
