@@ -799,7 +799,7 @@ Use `$pr` in Codex or `/pr` in Claude Code to publish the current task. “Open 
 
 The skill commits clearly scoped task changes, pushes as needed, and creates or updates the matching request. GitHub, Forgejo, and GitLab have publishing instructions. It reads back the body, branch, and readiness, then returns the request URL. Other forges without a usable integration get ready-to-paste Markdown.
 
-Every body opens with one sentence explaining why, followed by Change, Verification, and Merge risk. Reversibility stays visible. A collapsed `:boom: Blast Radius` section identifies the affected scope. The author hears about any default repository template separately. Task evidence can be attached on the same forge. A requested local copy or a failed publication leaves a durable Markdown file.
+Every body opens with one sentence explaining why, followed by Change and Merge risk. Under Merge risk, reversibility stays visible. Reviewers can expand `:white_check_mark: Verification` for checks and outcomes, then `:boom: Blast Radius` for the affected scope. The author hears about any default repository template separately. Task evidence can be attached on the same forge. A requested local copy or a failed publication leaves a durable Markdown file.
 
 [Full pr instructions](https://github.com/fullerzz/agent-skills/blob/main/skills/pr/SKILL.md)
 
