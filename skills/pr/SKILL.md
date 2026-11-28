@@ -41,12 +41,15 @@ Open with one unheaded sentence explaining why this change exists. Follow it wit
 <Classify the impact and identify the affected users, data, or execution paths.>
 
 </details>
+
+<Overall risk label>
 ```
 
 - **Change.** Use the project’s vocabulary. Include a visual only when it answers a reviewer’s question. A small diff sketch shows where behavior moved, a call tree shows who now owns it, and a screenshot shows a visible result. Choose a format the target forge can display. Preserve relevant human-written context, issue links, checklist state, and automation markers when refreshing a body.
 - **Verification.** Cite observations from the proposed change. Use before/after evidence when available. Name the focused check and its result, attribute human checks, and distinguish CI from local runs. When relevant evidence is missing, run a feasible focused check and report its outcome or the remaining gap. For a performance claim, give one primary comparison with units and link the supporting runs.
 - **Evidence attachments.** Publication includes attaching task-specific evidence to the target project on the same forge when supported. Use the returned reviewer-accessible reference beside the claim. If attachment is unavailable, describe what was observed. Keep local paths out of the published body.
 - **Merge risk.** Include both assessments on every request. For example, reverting a dropped-column migration can restore the schema while the old values require a backup. Inside Blast Radius, pair a classification such as “Narrow” with concrete scope, such as “Only notification deliveries retried after a provider timeout.”
+- **Overall risk.** After the Blast Radius block, replace `<Overall risk label>` with exactly one standalone line: `🟢 Low risk`, `🟡 Medium risk`, or `🔴 High risk`. Choose the rating using the likely impact, reversibility, and verification gaps.
 
 ## Publish and verify
 
