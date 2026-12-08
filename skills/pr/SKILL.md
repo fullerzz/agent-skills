@@ -24,14 +24,14 @@ Open with one unheaded sentence explaining why this change exists. Follow it wit
 
 ## Change
 
-<What changes for a caller, user, or maintainer?>
+<What changes for a caller, user, or maintainer? Show the before and after in a focused diff block when an existing structure or behavior changes.>
 
 ## Merge risk
 
 **Reversibility** · <One-way or two-way. Explain what a revert can recover.>
 
 <details>
-<summary>:white_check_mark: Verification</summary>
+<summary>Verification</summary>
 
 <What was checked, what happened, and what relevant behavior remains unverified?>
 
@@ -47,11 +47,22 @@ Open with one unheaded sentence explaining why this change exists. Follow it wit
 <Overall risk label>
 ```
 
-- **Change.** Use the project’s vocabulary. Include a visual only when it answers a reviewer’s question. A small diff sketch shows where behavior moved, a call tree shows who now owns it, and a screenshot shows a visible result. Choose a format the target forge can display. Preserve relevant human-written context, issue links, checklist state, and automation markers when refreshing a body.
+- **Change.** Use the project’s vocabulary. Prefer a short fenced `diff` block for changes to an existing API contract, schema, component tree, or execution path. Sketch the change with real names, `-` and `+` lines, and just enough context to show ownership or order. When most of the structure is new, show the resulting shape in a language or text block. Use a screenshot for visible UI changes or plain prose when a visual adds no information. Choose a format the target forge can display. Preserve relevant human-written context, issue links, checklist state, and automation markers when refreshing a body.
 - **Verification.** Cite observations from the proposed change. Use before/after evidence when available. Name the focused check and its result, attribute human checks, and distinguish CI from local runs. When relevant evidence is missing, run a feasible focused check and report its outcome or the remaining gap. For a performance claim, give one primary comparison with units and link the supporting runs.
 - **Evidence attachments.** Publication includes attaching task-specific evidence to the target project on the same forge when supported. Use the returned reviewer-accessible reference beside the claim. If attachment is unavailable, describe what was observed. Keep local paths out of the published body.
 - **Merge risk.** Include both assessments on every request. For example, reverting a dropped-column migration can restore the schema while the old values require a backup. Inside Blast Radius, pair a classification such as “Narrow” with concrete scope, such as “Only notification deliveries retried after a provider timeout.”
-- **Overall risk.** After the Blast Radius block, replace `<Overall risk label>` with exactly one standalone line: `🟢 Low risk`, `🟡 Medium risk`, or `🔴 High risk`. Choose the rating using the likely impact, reversibility, and verification gaps.
+- **Overall risk.** After the Blast Radius block, replace `<Overall risk label>` with one of these ratings on its own line — `LOW`, `MED`, or `HIGH`. Choose the rating using the likely impact, reversibility, and verification gaps.
+
+For example, a Change section describing when a request is validated could include this sketch:
+
+```diff
+ submitRequest
++  validateInput
+   enqueueRequest
+ processRequest
+-  validateInput
+   persistRequest
+```
 
 ## Publish and verify
 
