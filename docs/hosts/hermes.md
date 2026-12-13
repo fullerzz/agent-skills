@@ -1,6 +1,6 @@
 # Hermes Agent setup
 
-After host installation, invoke `zstack:setup-obsidian` in the target workspace to complete [required Obsidian setup](../guide/01-setup.md#obsidian). Plugin discovery alone does not configure a vault.
+After host installation, invoke `zstack:setup-obsidian` in the target workspace to complete [required Obsidian setup](../guide/01-setup.md#obsidian). Ask `skill_view` to load `zstack:obsidian` explicitly. Check that the local terminal can reach Desktop’s CLI and shares its temporary directory before requesting a write. See [cross-host verification](../archive/obsidian-validation.md#obsidian-mvp).
 
 ## Native plugin
 

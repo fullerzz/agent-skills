@@ -69,6 +69,17 @@ class HermesPluginTests(unittest.TestCase):
             expected = sorted(path.name for path in (ROOT / "skills").iterdir() if (path / "SKILL.md").is_file())
             self.assertEqual(list(registry.skills), expected)
             self.assertNotIn("xray-session", registry.skills)
+            self.assertNotIn("triage-pstack", registry.skills)
+            for name, resource in (
+                ("setup-obsidian", "templates/Run Review.md"),
+                ("obsidian", "references/note-contract.md"),
+                ("baton", "scripts/baton.py"),
+                ("show-me-your-work", "references/run-review.md"),
+            ):
+                skill = registry.skills[name]
+                self.assertEqual(skill, package / "skills" / name / "SKILL.md")
+                expected_resource = ROOT / "skills" / name / resource
+                self.assertEqual((skill.parent / resource).read_bytes(), expected_resource.read_bytes())
             self.assertIn("ketchup", registry.skills)
             self.assertIn("in-your-own-words", registry.skills)
             self.assertIn("pre_llm_call", registry.hooks)

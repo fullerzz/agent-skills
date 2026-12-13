@@ -76,6 +76,8 @@ Select `zstack:how` in the Codex skill picker or invoke `/zstack:how` in Claude 
 
 The [linked installer](./guide/01-setup.md#linked-installer) supports both hosts with `--host both` and project scope with `--project "/absolute/path/to/project"`. It installs native agent copies; the Codex plugin does not. See [updates and safe removal](./guide/01-setup.md) before moving a linked checkout.
 
+After installation, complete [Obsidian setup](./guide/01-setup.md#obsidian) with Desktop, the CLI, Bases and Templater. [Continue in another host](./guide/04-long-work.md#continue-in-another-host) with a verified run review and Baton handoff.
+
 ## Workflow
 
 Each step links to its guide section.

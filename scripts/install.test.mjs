@@ -64,6 +64,13 @@ test('install preview, rerun, collision, and owned removal for both hosts', () =
     assert.equal(realpathSync(join(home, '.agents/skills/how')), join(root, 'skills/how'));
     assert.equal(realpathSync(join(home, '.claude/skills/how')), join(root, 'skills/how'));
     for (const native of ['.agents', '.claude']) {
+      for (const skill of ['setup-obsidian', 'obsidian', 'baton', 'show-me-your-work']) {
+        const installed = join(home, native, 'skills', skill);
+        assert.equal(realpathSync(installed), join(root, 'skills', skill));
+        assert.match(readFileSync(join(installed, 'SKILL.md'), 'utf8'), /^disable-model-invocation: true$/m);
+        assert.match(readFileSync(join(installed, 'agents/openai.yaml'), 'utf8'), /allow_implicit_invocation: false/);
+      }
+      assert.equal(existsSync(join(home, native, 'skills/triage-pstack')), false);
       assert.equal(realpathSync(join(home, native, 'skills/ketchup')), join(root, 'skills/ketchup'));
       assert.equal(realpathSync(join(home, native, 'skills/in-your-own-words')), join(root, 'skills/in-your-own-words'));
       for (const resource of ['references/decision-visuals.md', 'references/HUMANLAYER-LICENSE.txt', 'agents/openai.yaml']) {

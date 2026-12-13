@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from package_plugin import git_output, package
+from package_plugin import git_output, package, tracked_resources
 
 
 def track(root: Path) -> None:
@@ -14,7 +14,55 @@ def track(root: Path) -> None:
         git_output(root, *arguments)
 
 
+def stage_tracked_plugin(root: Path) -> Path:
+    """Build from the real inventory without replacing the developer's dist directory."""
+    source = Path(__file__).resolve().parent.parent
+    for path in tracked_resources(source):
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source / path, root / path, follow_symlinks=False)
+    track(root)
+    for name in ("obsidian.toml", "assets.json", "request.json", "verified-local.json"):
+        (root / "skills/obsidian" / name).write_text("private")
+    return package(root)
+
+
 class PackagePluginTests(unittest.TestCase):
+    def test_obsidian_distribution_has_the_workflow_but_no_local_state(self) -> None:
+        source = Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as temporary:
+            staged = stage_tracked_plugin(Path(temporary))
+            resources = {
+                "setup-obsidian": (
+                    "scripts/setup.py",
+                    "templates/Baton.md",
+                    "templates/Run Review.md",
+                    "templates/request.js",
+                    "bases/Zstack.base",
+                ),
+                "obsidian": (
+                    "scripts/runtime.py",
+                    "scripts/vault.py",
+                    "scripts/notes.py",
+                    "references/note-contract.md",
+                ),
+                "baton": ("scripts/baton.py",),
+                "show-me-your-work": (
+                    "scripts/log.sh",
+                    "scripts/review.py",
+                    "references/decision-log-template.tsv",
+                    "references/run-review.md",
+                ),
+            }
+            for skill, files in resources.items():
+                for name in ("SKILL.md", "agents/openai.yaml", *files):
+                    path = Path("skills") / skill / name
+                    self.assertEqual((staged / path).read_bytes(), (source / path).read_bytes(), path)
+                    self.assertEqual((staged / path).stat().st_mode & 0o111, (source / path).stat().st_mode & 0o111)
+            self.assertTrue((staged / "skills/show-me-your-work/scripts/log.sh").stat().st_mode & 0o111)
+            self.assertFalse((staged / "skills/triage-pstack").exists())
+            for pattern in ("obsidian.toml", "assets.json", "request.json", "verified-*.json", "verification.json"):
+                self.assertEqual(list(staged.rglob(pattern)), [])
+
     def test_codex_agents_are_bundled_with_working_tree_contents(self) -> None:
         source = Path(__file__).resolve().parent.parent
         with tempfile.TemporaryDirectory() as temporary:

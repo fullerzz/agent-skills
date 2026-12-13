@@ -20,6 +20,14 @@ The coordinator returns a verified link and ID, then ends the chat reply with At
 
 Needs review lists each snapshot with unresolved flags at the time of its audit. A clean follow-up leaves the earlier flagged note in that view. Check its backlinks for a later review.
 
+### Continue in another host
+
+1. In the sending checkout, ask Show Me Your Work to audit the trail and save the review. Give Baton the verified review ID when requesting a pass.
+2. In a fresh session, confirm the receiving workspace maps to the same vault and project. Run setup on that machine if necessary. If the machines assign different local IDs to the same synced vault, give [Baton catch](../../skills/baton/SKILL.md#catch) the verified handoff ID. The sender’s link works only when the vault ID and note path match. Stop if the destination is uncertain.
+3. Compare the current head and local changes with the handoff. Recheck evidence and permissions at the source. A receipt may exist only on the sender. Return there for [recovery](./01-setup.md#obsidian-recovery) if a write is uncertain.
+
+See the [host verification matrix](../archive/obsidian-validation.md#obsidian-mvp) for the tested installation paths and remaining gaps.
+
 ## Earn trust before unattended work
 
 Before leaving a repeated workflow running:
