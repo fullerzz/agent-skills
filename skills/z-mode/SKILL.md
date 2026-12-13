@@ -12,6 +12,8 @@ When zstack's trusted native hook context supplies session-specific Enable and D
 
 Read the [native host contract](references/native-hosts.md) before delegation or bundled commands. Simple tasks run directly. Use a task-sized plan when complexity warrants it or the user asks. A plan-only request stays read-only; implement within the requested scope.
 
+At the start of z-mode work, check [zstack Obsidian readiness](../obsidian/SKILL.md#readiness) in the target workspace. Recheck the destination before any note operation. On a missing prerequisite report setup incomplete and direct the user to setup-obsidian. Keep diagnosis, repair, safe shutdown and opt-out available. Never launch an app on a read-only request, scan notes on activation or infer write permission from readiness. The coordinator handles requested note operations through the shared skill.
+
 ## Execution selection
 
 Select the playbook independently of how work runs. On explicit activation, the current shared `hooks/session_start.py` control writes activation, captures the executing host's plugin listing and runs the selected companion's read-only `scripts/preflight.sh` launcher. It commits Herdr only when the companion and caller are supported and the same activation still has no execution choice. Native wins even when selected during preflight. Resume and compact retry selection only for an active session without a choice; new session IDs have no inherited activation.

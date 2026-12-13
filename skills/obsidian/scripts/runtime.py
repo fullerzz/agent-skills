@@ -1,0 +1,240 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+# ///
+"""Coordinate a standalone Obsidian CLI render. Never launch Obsidian from Python."""
+
+import argparse
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+from pathlib import Path
+from urllib.parse import urlencode
+
+from notes import Record, make_job, properties, request_path, stage, staging_root, valid_id, validate, verify_render
+from vault import Layout, Vault, default_config, digest, inside, require, write_json
+
+MAX_NOTE = 2 * 1024 * 1024
+MAX_ENTRIES = 10000
+
+
+def note_path(layout: Layout, name: str) -> Path:
+    require(name.endswith(".md") and all(not part.startswith(".") for part in name.split("/")), "Invalid note path")
+    require(any(name.startswith(folder + "/") for folder in layout.folders.values()), "Outside note folders")
+    path = inside(layout.vault.root, name)
+    require(path.is_file() and path.stat().st_size <= MAX_NOTE, "Expected a regular note up to 2 MiB")
+    return path
+
+
+def locate(layout: Layout, key: str) -> str | None:
+    """Search only bounded headers under the two configured output roots, without following links."""
+    valid_id(key)
+    marker = re.compile(rb'^zs_id:\s*["\x27]?' + key.encode() + rb'["\x27]?\s*$', re.M)
+    remaining = MAX_ENTRIES
+    hits = set()
+    for folder in set(layout.folders.values()):
+        pending = [inside(layout.vault.root, folder)]
+        while pending:
+            for path in pending.pop().iterdir():
+                remaining -= 1
+                require(remaining >= 0, "ID lookup exceeded 10000 entries. Narrow the configured folders")
+                if path.is_symlink() or path.name.startswith("."):
+                    continue
+                if path.is_dir():
+                    pending.append(path)
+                elif path.suffix == ".md" and path.is_file():
+                    with path.open("rb") as source:
+                        header = source.read(4096).replace(b"\r\n", b"\n").split(b"\n---\n", 1)[0]
+                    if header.startswith(b"---\n") and marker.search(header):
+                        hits.add(path.relative_to(layout.vault.root).as_posix())
+    require(len(hits) <= 1, "Multiple notes share this ID. Reconcile before retrying")
+    return next(iter(hits), None)
+
+
+def result(layout: Layout, name: str, key: str, disposition: str) -> Record:
+    query = urlencode({"vault": layout.vault.id, "file": name}, safe="/").replace("+", "%20")
+    return {"id": key, "path": name, "link": "obsidian://open?" + query, "disposition": disposition}
+
+
+def read(layout: Layout, name: str | None, key: str | None) -> Record:
+    if key:
+        name = locate(layout, key)
+    if not name:
+        raise ValueError("No matching note")
+    body = note_path(layout, name).read_text(encoding="utf-8")
+    meta = properties(body, edited=True)
+    valid_id(meta["id"])
+    require(meta["project"] == layout.vault.item["project"], "Note belongs to a different project")
+    require(name.startswith(layout.folders[meta["kind"]] + "/"), "Wrong folder for note kind")
+    if key is None:
+        require(locate(layout, meta["id"]) == name, "Note ID mismatch")
+    else:
+        require(key == meta["id"], "Note ID mismatch")
+    return {**result(layout, name, meta["id"], "read"), "content": body}
+
+
+def fingerprint(data: Record) -> str:
+    return digest(json.dumps(data, sort_keys=True, allow_nan=False).encode())
+
+
+def reserve(path: Path, record: Record) -> None:
+    """Publish a fully written operation record only if the ID is still free."""
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
+        out.write(json.dumps(record).encode())
+    staged = Path(out.name)
+    try:
+        os.link(staged, path)
+    except FileExistsError:
+        raise ValueError("Concurrent create. Verify the existing ID") from None
+    finally:
+        staged.unlink(missing_ok=True)
+
+
+def operation(layout: Layout, key: str) -> Path:
+    valid_id(key)
+    return inside(layout.vault.state, "operations/" + key + ".json")
+
+
+def create(layout: Layout, key: str, fields: Record) -> Record:
+    validate(fields)
+    op = operation(layout, key)
+    payload = fingerprint(fields)
+    if op.exists():
+        require(json.loads(op.read_bytes())["payload"] == payload, "ID already reserved for another payload")
+        return verify(layout, key, 0)
+    require(locate(layout, key) is None, "Unowned note already has this ID")
+    data = make_job(layout, key, fields)
+    if "related" in fields:
+        read(layout, fields["related"], None)
+    temp = staging_root(layout)
+    require(not request_path(temp, key).parent.exists(), "Request ID already in use")
+    record = {
+        "binding": layout.signature,
+        "payload": payload,
+        "file": data["file"],
+        "request": fingerprint(data),
+        "staging_root": str(temp),
+    }
+    reserve(op, record)
+    command = stage(layout, data)
+    return {"id": key, "path": data["file"], "disposition": "pending", "command": command}
+
+
+def pending_request(layout: Layout, key: str, record: Record) -> tuple[Path, Record | None]:
+    temp = staging_root(layout)
+    require(str(temp) == record["staging_root"], "Restore the original staging root")
+    request = request_path(temp, key)
+    if not request.exists():
+        return request, None
+    data = json.loads(request.read_bytes())
+    require(fingerprint(data) == record["request"], "Request changed")
+    return request, data
+
+
+def clear_request(layout: Layout, key: str, record: Record) -> None:
+    request, data = pending_request(layout, key, record)
+    if data is not None:
+        request.unlink()
+        request.parent.rmdir()
+
+
+def abandon(layout: Layout, key: str) -> Record:
+    """Discard only this pending request after the operator has ruled out a late write."""
+    op = operation(layout, key)
+    record = json.loads(op.read_bytes())
+    require(
+        record["binding"] == layout.signature and "sha256" not in record, "Expected this binding's pending operation"
+    )
+    require(
+        not inside(layout.vault.root, record["file"]).exists() and not locate(layout, key),
+        "A note exists. Verify or reconcile it first",
+    )
+    clear_request(layout, key, record)
+    write_json(op, {**record, "abandoned": True})
+    return {"id": key, "disposition": "abandoned"}
+
+
+def verify(layout: Layout, key: str, wait: float) -> Record:
+    op = operation(layout, key)
+    record = json.loads(op.read_bytes())
+    require(record["binding"] == layout.signature, "Operation binding changed")
+    require(not record.get("abandoned"), "Operation abandoned. Inspect live state before starting a new operation")
+    if "sha256" in record:
+        name = locate(layout, key)
+        if not name:
+            raise ValueError("Verified note missing. Reconcile the recorded ID")
+        require(digest(note_path(layout, name).read_bytes()) == record["sha256"], "Note edited. Preserve and reconcile")
+        if str(staging_root(layout)) == record["staging_root"]:
+            clear_request(layout, key, record)
+        return result(layout, name, key, "already-present")
+
+    _, data = pending_request(layout, key, record)
+    if data is None:
+        raise ValueError("Missing staged request. Reconcile before retrying")
+    require(data["id"] == key and data["file"] == record["file"], "Request identity mismatch")
+    name = record["file"]
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            content = note_path(layout, name).read_bytes()
+            checksum = verify_render(data, content)
+            break
+        except (ValueError, FileNotFoundError):
+            if time.monotonic() >= deadline:
+                raise ValueError("Render incomplete. Recheck this ID with verify before any retry") from None
+            time.sleep(0.15)
+    require(locate(layout, key) == name, "Unexpected render destination")
+    write_json(op, {**record, "sha256": checksum})
+    clear_request(layout, key, record)
+    return result(layout, name, key, "created")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, default=default_config())
+    parser.add_argument("--live-path", help="Exact standalone vault info=path response")
+    actions = parser.add_subparsers(dest="action", required=True)
+    actions.add_parser("ready")
+    actions.add_parser("create").add_argument("--id", required=True)
+    actions.add_parser("abandon").add_argument("--id", required=True)
+    check = actions.add_parser("verify")
+    check.add_argument("--id", required=True)
+    check.add_argument("--wait", type=int, choices=range(16), default=15)
+    lookup = actions.add_parser("read").add_mutually_exclusive_group(required=True)
+    lookup.add_argument("--id")
+    lookup.add_argument("--path")
+
+    args = parser.parse_args()
+    vault = Vault.resolve(args.config, args.live_path)
+    layout = Layout.inspect(vault)
+    verified = layout.ready()
+    if args.action == "ready":
+        response = {"vault": vault.id, "root": str(vault.root), "verified_at": verified}
+    else:
+        require(args.live_path, "Supply --live-path from the standalone CLI")
+        if args.action == "create":
+            raw = sys.stdin.buffer.read(65537)
+            require(len(raw) <= 65536, "Supply at most 64 KiB of JSON on stdin")
+            response = create(layout, args.id, json.loads(raw))
+        elif args.action == "verify":
+            response = verify(layout, args.id, args.wait)
+        elif args.action == "abandon":
+            response = abandon(layout, args.id)
+        else:
+            response = read(layout, args.path, args.id)
+    print(json.dumps(response, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except json.JSONDecodeError:
+        sys.exit("Incomplete: invalid JSON input, receipt or note properties. Inspect the source privately")
+    except (OSError, KeyError, TypeError, AttributeError, UnicodeError, RecursionError):
+        sys.exit("Incomplete: check configuration, operation ID and file access before retrying")
+    except ValueError as error:
+        sys.exit(f"Incomplete: {error}")

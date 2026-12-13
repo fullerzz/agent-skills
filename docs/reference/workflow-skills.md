@@ -6,6 +6,19 @@ Codex permits automatic selection for the read-only `how` and `why` skills and f
 
 Delegated workflows use native host agents by default, or [Herdr execution](#herdr-workflow) when selected explicitly or automatically by z-mode in a verified live hc terminal. Native agents inherit model configuration; Herdr-launched CLIs use their own settings. Both retain bounded concurrency and isolated write ownership. Independent runs are not proof of provider diversity. Reports disclose unavailable agents and incomplete coverage. A workflow request does not independently authorize commits, publication, messages, or tracker writes.
 
+## Obsidian {#obsidian}
+
+Invoke the shared [obsidian skill](../../skills/obsidian/SKILL.md) explicitly. In Codex select `zstack:obsidian`, in Claude Code use `/zstack:obsidian`, and in Hermes load `zstack:obsidian` via `skill_view`. For linked installs use the examples below.
+
+| Host | Example invocation |
+| --- | --- |
+| Codex | `$obsidian Check readiness in this checkout.` |
+| Claude Code | `/obsidian Read the zstack note at Notes/Transferred handoff.md.` |
+
+### Expected result
+
+The runtime verifies the workspace, vault and installed assets. A requested snapshot returns its ID, verified path and Obsidian link. An identical retry reuses the note. Edits, duplicate IDs or incomplete renders require reconciliation. See the [note contract](../../skills/obsidian/references/note-contract.md) for fields and recovery. Setup owns template installation. Baton and Show Me Your Work have no automatic exports yet.
+
 ## Set up Obsidian {#setup-obsidian}
 
 Use [setup-obsidian](../../skills/setup-obsidian/SKILL.md) explicitly in a target workspace after host installation. Preview the vault mapping and changes before applying them. Run doctor to diagnose missing dependencies or conflicting assets. Verify renders two note types and checks the Open handoffs and Needs review views with synthetic data.
