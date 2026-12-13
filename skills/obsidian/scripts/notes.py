@@ -17,8 +17,16 @@ SECTIONS = {
     "handoff": {
         "next": "First action",
         "goal": "Goal",
+        "landing": "Landing restrictions",
         "decisions": "Decisions and constraints",
+        "repository": "Repository",
+        "base": "Base",
+        "pushed": "Push state",
+        "pr": "Pull request and checks",
+        "dirty": "Tracked and untracked work",
         "evidence": "Evidence and local state",
+        "source": "Source and coverage",
+        "review_id": "Run review ID",
         "blockers": "Blockers",
         "authority": "Authority to recheck",
     },
@@ -59,6 +67,9 @@ def validate(fields: Record) -> None:
     require(fields["title"].isprintable() and len(fields["title"]) <= 160, "Invalid title")
     if kind == "run":
         require(fields["attention"] == ("flags" in fields), "Supply flags exactly when attention is true")
+    elif "review_id" in fields:
+        valid_id(fields["review_id"])
+        require("related" not in fields, "Use the review ID alone")
 
 
 def make_job(layout: Layout, key: str, fields: Record, *, fixture: bool = False) -> Record:
@@ -128,6 +139,17 @@ def properties(body: str, *, edited: bool = False) -> Record:
                 values[key] = json.loads(value)
     require(type(values.get("schema")) is int and values["schema"] == 1, "Unsupported note schema")
     return values
+
+
+def check_sections(body: str, kind: str, extra: set[str]) -> None:
+    """Validate the required sections independently of machine-local render receipts."""
+    sections = re.split(r"(?m)^##[ \t]+", body.split("\n---\n", 1)[1])[1:]
+    entries = [part.partition("\n") for part in sections]
+    needed = REQUIRED[kind] | {"decisions", "evidence"} | extra
+    for field, heading in SECTIONS[kind].items():
+        values = [value.strip() for title, _, value in entries if title.strip() == heading]
+        if values or field in needed:
+            require(len(values) == 1 and values[0], f"Incomplete or ambiguous {kind} section: {heading}")
 
 
 def literal(value: str) -> str:

@@ -39,6 +39,8 @@ For an unmapped checkout, put just the proposed stanza in a private temporary TO
 
 ## Apply
 
+Before changing managed templates, use the **previous installed runtime and original binding** to [reconcile pending operations](../obsidian/references/note-contract.md#reconciliation) for every workspace using this vault. Check local operation receipts for IDs without a checksum or abandonment record. Verify each completed render. Only abandon a failed request after confirming no writer or output remains. Finish any pending setup batch too. Stop the upgrade on an unresolved operation. The new template signature prevents the old request from being verified or abandoned after upgrade.
+
 For every write step pass `--live-path "<path>"` using the exact absolute path returned for that vault. Apply only the previewed scope with `uv run "$SETUP" apply --live-path "<path>"`. The helper assembles two executable templates with the bundled [request reader](templates/request.js) in the existing template folder’s zstack subdirectory and installs [Zstack.base](bases/Zstack.base). It never edits plugin settings.
 
 Reapply to repair missing resources. Only upgrade assets matching a local ownership receipt. Show conflicts before writing anything. Preserve customized files and get the user’s choice of how to reconcile them. Do not adopt foreign copies for later replacement. Rerun doctor after applying.
@@ -53,4 +55,4 @@ Reapply to repair missing resources. Only upgrade assets matching a local owners
 
 On interruption or a failed view check, wait for outstanding writes to settle and inspect the batch. Run `uv run "$SETUP" cleanup --live-path "<path>"` without view arguments to abandon the attempt without recording success. Restore the original temporary directory if it changed. Cleanup preserves unknown or changed content. Reconcile conflicts before retrying. Never delete unrelated notes.
 
-Report the selected project, asset changes, actual results, any residual fixtures and the next repair. This setup proof uses synthetic data only. Baton and Show Me Your Work remain unchanged until their integrations land.
+Report the selected project, asset changes, actual results, any residual fixtures and the next repair. This setup proof uses synthetic data only. Reapply and verify the upgraded Baton template before passing a handoff.

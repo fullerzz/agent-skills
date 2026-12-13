@@ -17,7 +17,7 @@ Invoke the shared [obsidian skill](../../skills/obsidian/SKILL.md) explicitly. I
 
 ### Expected result
 
-The runtime verifies the workspace, vault and installed assets. A requested snapshot returns its ID, verified path and Obsidian link. An identical retry reuses the note. Edits, duplicate IDs or incomplete renders require reconciliation. See the [note contract](../../skills/obsidian/references/note-contract.md) for fields and recovery. Setup owns template installation. Baton and Show Me Your Work have no automatic exports yet.
+The runtime verifies the workspace, vault and installed assets. A requested snapshot returns its ID, verified path and Obsidian link. An identical retry reuses the note. Edits, duplicate IDs or incomplete renders require reconciliation. See the [note contract](../../skills/obsidian/references/note-contract.md) for fields and recovery. Setup owns template installation. Baton uses this runtime for handoffs. Show Me Your Work still records its local trail.
 
 ## Set up Obsidian {#setup-obsidian}
 
@@ -132,31 +132,29 @@ Defaults to explicit-only invocation. Project paths are .agents/skills for Codex
 
 ## Baton {#baton}
 
-You want to hand work to another agent, harness, session, or machine, or pick up work another agent left, and Atuin captures your agent threads.
+Pass work to a fresh agent, session or machine through a verified Obsidian handoff. History capture is optional.
 
 | Host | Example invocation |
 | --- | --- |
-| Codex | `$baton pass` or `$baton catch the last agent's work on this branch` |
-| Claude Code | `/baton pass` or `/baton catch the last agent's work on this branch` |
-| Hermes | `Load zstack:baton with skill_view and catch the last agent's work on this branch.` |
+| Codex | `$baton pass` or `$baton catch <handoff ID>` |
+| Claude Code | `/baton pass` or `/baton catch <handoff ID>` |
+| Hermes | `Load zstack:baton with skill_view and catch <handoff ID>.` |
 
 The Codex and Claude Code rows are linked-install examples. For native plugins, select `zstack:baton` through the Codex skill picker or invoke `/zstack:baton pass` in Claude Code.
 
 ### How it works
 
-`pass` stops at a safe point and writes a short card with the goal, checkout state, claims, authority, open items, and next action. It records every decision, correction, and constraint that still governs the remaining work. The Atuin thread ID, handoff time, and a few quoted anchors let the receiver look up supporting evidence.
+`pass` stops at an atomic boundary and creates one note with the goal, first action, decisions, constraints, Git snapshot, local gaps, claims, evidence and authority references. A related run review can be linked by ID. Private checkout and worker details stay in the local pause record.
 
-Start a fresh session in the destination checkout and invoke `catch` with the card or its file path. The receiver checks live state and can proceed directly when that explains the next step. If an earlier decision, result, or permission matters, it looks up the relevant evidence. Without a card, it finds the thread by repository, branch, title, and recency, asks when several fit, and reads the thread's ending and the user's messages to reconstruct the handoff.
+In a fresh destination session, invoke `catch` with the link or exact ID. The receiver compares the branch and head, checks current PR and CI state, and verifies relevant claims and original permissions. Later restrictions still apply. A historical v1 card remains readable. A cold investigation uses scoped history only when requested.
 
 ### Expected result
 
-From `pass`, a card in chat, or beside the pause note when pausing. From `catch`, the resume point, inherited and refreshed facts, any gaps, the IDs of any threads consulted, and a verdict with its source for each claim the next action depends on.
+Pass returns a verified link, ID, path and next action. An incomplete pass reports the failed step and recovery ID. Catch returns inherited and refreshed facts, claim verdicts, remaining gaps and the next action. Read-only pickup leaves the note unchanged.
 
 ### Dependencies and limits
 
-Explicit-only on all hosts. History lookups use the Atuin MCP server or the `atuin threads` and `atuin search` CLI with thread capture and its daemon. Without capture, Baton uses the pause-safely and session-pickup playbooks. The card and live checks cover uncommitted files, live processes, Herdr state, and gaps in captured tool output. Matching recorded commands to a thread uses agent, directory, and time, so matches are labeled as inferred.
-
-If you explicitly ask to import the conversation into another harness, Baton prints the `atuin threads resume --in` command for you to run. Invoke `catch` with the card in the imported session. The card stays in chat or the task directory. A PR, tracker, or message gets a summary without transcript quotes, and only when you ask. Pasting a card passes along the sender's account of your permissions. Before relying on inherited permission to commit, push, merge, or send a message, catch verifies your own grant at its source and checks for later changes.
+Run [setup-obsidian](#setup-obsidian) and verify the current templates first. Baton is explicit-only. Atuin thread capture can supply additional evidence. Transcript import requires an explicit request and a user-run resume command. Only a successful pickup with separate write permission can mark the handoff resumed.
 
 [Full baton instructions](https://github.com/fullerzz/agent-skills/blob/main/skills/baton/SKILL.md)
 

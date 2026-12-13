@@ -4,6 +4,14 @@ outline: [2, 3]
 
 # Obsidian validation
 
+## Baton handoff — 2026-12-13
+
+On macOS, a disposable Obsidian Desktop 1.15.1 profile with Templater 2.27.0 ran the phase 3 changes based on `e22e8d0`. Setup checked three synthetic renders, both Base views and the handoff and flagged review in Reading view. The standalone `templater:create-from-template` command produced a handoff with links to an existing project note and run review. Obsidian resolved both links. An identical retry returned the existing note. Open handoffs listed it once.
+
+Separate sender and receiver helper processes used a temporary Git repository with one tracked edit and one untracked file. After an intervening commit, catch by link and by ID confirmed the branch, contradicted the head and left the note checksum unchanged. A separate comparison showed the earlier fixture result no longer held. Checking the synthetic source revealed a later withdrawal of push authority. The helper treated permission as unverified throughout.
+
+In a separate write test, `property:set` changed only the requested status semantically. A fresh catch confirmed the same ID, preserved body and resumed status. Open handoffs then returned an empty list. This exercise used synthetic evidence and local processes. Cross-host agent pickup and live Atuin or Inbox lookups remain unverified.
+
 ## Shared Obsidian runtime — 2026-12-13
 
 On macOS with Obsidian Desktop 1.15.1 and Templater 2.27.0, an isolated profile held a synthetic target and a control vault. The extracted setup path verified three fixtures and the two Base views. After cleanup the runtime recognized the dated receipt in a new process.
