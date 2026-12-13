@@ -65,4 +65,12 @@ uv run "$REVIEW" --live-path "$LIVE" --log "$LOG" --first --start 9 verify --id 
 
 Use this verification command for retries too. It checks the rendered note and records the review beside the runtime's local receipts. Only return a successful handback after verification. If the log changed during rendering, preserve that snapshot and audit again before reporting completion. A later review links to the last verified one for the same run. Appends belonging solely to another run require reconciliation but leave an unchanged digest reusable.
 
-If dispatch is uncertain, verify before retrying. For a settled failure with no output, use the [shared abandonment procedure](../../obsidian/references/note-contract.md#reconciliation) before preparing again. Stop on edits or ambiguous identity. Keep the original binding and reconcile pending operations before upgrading templates. Only share the verified ID with Baton.
+If dispatch is uncertain, verify before retrying. For a settled runtime failure with no output, use the [shared abandonment procedure](../../obsidian/references/note-contract.md#reconciliation) before preparing again. Stop on edits or ambiguous identity. A successor requires its predecessor to match the local checksum before dispatch, at verification and on retry. Preserve human corrections and reconcile them with the author. Keep the original binding and reconcile pending operations before upgrading templates. Only share the verified ID with Baton.
+
+If preparation stopped before the runtime reserved an ID, a new prepare reports the interrupted review ID. Confirm the original process has exited and no command was dispatched. With the same selection, binding and temporary directory, release only that reservation. For example:
+
+```sh
+uv run "$REVIEW" --live-path "$LIVE" --log "$LOG" --first --start 9 release --id "$ID"
+```
+
+Release refuses an existing runtime operation, staged request or matching note. Inspect the log and audit again before preparing a fresh review.

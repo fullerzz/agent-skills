@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import unittest
 
-from test_obsidian import KEY, RuntimeFixture
+from test_obsidian import KEY, RUN, RuntimeFixture
 from test_obsidian_baton import PASS
 from test_setup_obsidian import SKILL
 
@@ -184,6 +184,63 @@ class RunReviewTests(RuntimeFixture):
         updated.write_text(updated.read_text() + "my annotation")
         self.review("prepare", data=changed, error="edited")
 
+    def test_predecessor_edits_block_successors_and_retries(self) -> None:
+        note, first = self.render_review(self.audit(decision(2, flag="Check receipt")))
+        original = note.read_text()
+        edited = original.replace("Check receipt", "Receipt missing")
+        self.assertNotEqual(original, edited)
+        self.append()
+        audit = self.audit(decision(2), decision(3))
+        note.write_text(edited)
+        self.review("prepare", data=audit, error="edited")
+        self.assertEqual(note.read_text(), edited)
+        note.write_text(original)
+        staged = self.review("prepare", data=audit)
+        note.write_text(edited)
+        successor = self.render_command(staged["command"])
+        self.review("verify", "--id", staged["id"], error="edited")
+        self.assertEqual(self.call("read", "--id", staged["id"])["verification"], "unfinished")
+        self.assertEqual(note.read_text(), edited)
+        note.write_text(original)
+        self.review("verify", "--id", staged["id"])
+        self.assertIn(first["id"], successor.read_text())
+        note.write_text(edited)
+        self.review("prepare", data=audit, error="edited")
+        self.assertEqual(note.read_text(), edited)
+
+    def test_release_only_interrupted_preparation_before_runtime_reservation(self) -> None:
+        staged = self.review("prepare", data=self.audit(decision(2)))
+        key = staged["id"]
+        self.append()
+        self.review("release", "--id", key, error="operation")
+        # Reconstruct the narrow window between reserving the series and the runtime ID.
+        (self.batch.parent / "operations" / f"{key}.json").unlink()
+        self.review("release", "--id", key, error="request")
+        shutil.rmtree(self.root / ("zstack-" + key))
+        self.review("release", "--id", KEY, error="pending")
+        audit = self.audit(decision(2), decision(3))
+        self.review("prepare", data=audit, error=key)
+        self.assertEqual(self.review("release", "--id", key)["disposition"], "released")
+        _, verified = self.render_review(audit)
+        self.assertNotEqual(verified["id"], key)
+
+    def test_only_baton_can_reference_a_review_without_a_local_receipt(self) -> None:
+        _, first = self.render_review(self.audit(decision(2)))
+        (self.batch.parent / "operations" / (first["id"] + ".json")).unlink()
+        self.append()
+        self.review("prepare", data=self.audit(decision(2), decision(3)), error="missing local receipt")
+        baton = self.skill.parent / "baton/scripts/baton.py"
+        pending = self.call("pass", "--id", KEY, script=baton, data={**PASS, "review_id": first["id"]})
+        self.render_command(pending["command"])
+        self.assertEqual(self.call("verify", "--id", KEY)["disposition"], "created")
+        self.assertEqual(self.call("verify", "--id", KEY)["disposition"], "already-present")
+
+    def test_empty_list_items_are_rejected_before_runtime_reservation(self) -> None:
+        for field in ("decisions", "flags", "reversals", "evidence"):
+            data = {**RUN, "trail": "Synthetic", field: "A\n  \nB"}
+            self.call("create", "--id", KEY, data=data, error="Blank list item")
+        self.assertEqual(self.call("create", "--id", KEY, data=RUN)["disposition"], "pending")
+
     def test_abandoned_request_and_invalid_inputs(self) -> None:
         self.append("start", "agent-B")
         self.append("foreign")
@@ -194,6 +251,8 @@ class RunReviewTests(RuntimeFixture):
             [decision(2, supersedes=4)],
             [decision(2, scope="invalid")],
             [decision(2, evidence="/Users/private/file")],
+            [decision(2, evidence="--session-id=sample-session")],
+            [decision(2, result="--session-id sample-session")],
         ):
             self.review("prepare", data=self.audit(*entries), error="Incomplete")
         audit = self.audit(decision(2))

@@ -14,8 +14,8 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "obsidian/scripts"))
-from notes import Record, validate
-from runtime import create, fingerprint, operation, reserve, run_cli, snapshot_input, verify
+from notes import Record, request_path, staging_root, validate
+from runtime import create, fingerprint, locate, operation, reserve, run_cli, snapshot_input, verify
 from vault import Layout, Vault, default_config, digest, inside, require, write_json
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -93,7 +93,8 @@ def prose(value: str) -> str:
     require(isinstance(value, str) and value.strip() and value.isprintable(), "Use nonblank single-line summaries")
     require(
         not re.search(
-            r"(?i)(?:/(Users|home|tmp|private|var|root)/|~/|\b[a-z]:[\\/]|://[^/\s]+@|session_start\.py)", value
+            r"(?i)(?:/(Users|home|tmp|private|var|root)/|~/|\b[a-z]:[\\/]|://[^/\s]+@|session_start\.py|--session-id\b)",
+            value,
         ),
         "Remove private paths, credentials and session controls",
     )
@@ -165,6 +166,15 @@ def handback(layout: Layout, args: argparse.Namespace, trail: Trail) -> Record:
     latest = inside(root, "latest.json")
     last = receipt(latest)
     job = receipt(pending)
+    if args.action == "release":
+        require(job.get("id") == args.id, "Check the run selection and pending review ID")
+        require(not operation(layout, args.id).exists(), "Runtime operation exists. Verify or abandon it instead")
+        temp = staging_root(layout)
+        require(job["staging_root"] == str(temp), "Restore the original staging root")
+        require(not request_path(temp, args.id).parent.exists(), "Staged request exists. Reconcile first")
+        require(locate(layout, args.id) is None, "Review exists. Reconcile first")
+        pending.unlink()
+        return {"id": args.id, "disposition": "released"}
     if args.action == "verify":
         current = job or last
         require(current.get("id") == args.id, "Check the run selection and pending review ID")
@@ -182,10 +192,11 @@ def handback(layout: Layout, args: argparse.Namespace, trail: Trail) -> Record:
 
     fields = summarize(trail, snapshot_input())
     payload = fingerprint(fields)
-    if job and (op := receipt(operation(layout, job["id"]))):
+    if job:
+        op = receipt(operation(layout, job["id"]))
+        require(op, f"Interrupted preparation {job['id']}. Confirm no dispatch before release")
         require(op.get("abandoned"), f"Reconcile pending review {job['id']} with verify before another export")
         pending.unlink()
-        job = {}
     if last:
         require(digest(trail.raw[: last["length"]]) == last["prefix"], "Log history changed. Reconcile the source")
         require(trail.starts[: len(last["starts"])] == last["starts"], "Missing prior run boundaries")
@@ -197,22 +208,20 @@ def handback(layout: Layout, args: argparse.Namespace, trail: Trail) -> Record:
                 write_json(latest, {**last, "length": len(trail.raw), "prefix": digest(trail.raw)})
             return result
         fields["review_id"] = last["id"]
-    key = job["id"] if job else secrets.token_hex(16)
+    key = secrets.token_hex(16)
     require(args.log.read_bytes() == trail.raw, "Log changed during preparation. Audit again")
-    if not job:
-        reserve(
-            pending,
-            {
-                "id": key,
-                "scope": trail.scope,
-                "starts": trail.starts,
-                "payload": payload,
-                "length": len(trail.raw),
-                "prefix": digest(trail.raw),
-            },
-        )
-    else:
-        require(job["payload"] == payload and job["prefix"] == digest(trail.raw), "Reconcile interrupted preparation")
+    reserve(
+        pending,
+        {
+            "id": key,
+            "scope": trail.scope,
+            "starts": trail.starts,
+            "payload": payload,
+            "length": len(trail.raw),
+            "prefix": digest(trail.raw),
+            "staging_root": str(staging_root(layout)),
+        },
+    )
     try:
         return create(layout, key, fields)
     except Exception:
@@ -231,6 +240,8 @@ def main() -> None:
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("inspect")
     actions.add_parser("prepare")
+    release = actions.add_parser("release", help="Release a confirmed undispatched reservation")
+    release.add_argument("--id", required=True)
     check = actions.add_parser("verify")
     check.add_argument("--id", required=True)
     check.add_argument("--wait", type=int, choices=range(16), default=15)
