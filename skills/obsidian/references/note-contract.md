@@ -14,7 +14,7 @@ The helper takes global options before the operation. Use `--config PATH` only f
 | `create --id ID` | Read a single snapshot on stdin. Returns pending with an exact path and one command to dispatch, or a verified result. |
 | `verify --id ID` | Check for completion for up to 15 seconds. Use `--wait 0` for one check. A new success returns created. A repeat returns already-present. |
 | `read --id ID` or `read --path PATH` | Return the current note as content and its verified identity. Read is scoped to schema 1, the selected project and configured note folders. It can include edits made after verification. |
-| `abandon --id ID` | Only after confirming no writer remains and the operation was abandoned. Clear a matching staged request and retire the ID. Never deletes a note. |
+| `abandon --id ID` | Only after confirming no writer remains and the operation was abandoned. Clear a matching staged request and retire the ID. If the project note moved, abandon under the original binding before updating its path. Never deletes a note. |
 
 Except for ready, supply `--live-path "$LIVE"` with the selected vault’s CLI path. Completed creates, verification and reads return `id`, `path`, `link` and `disposition`. Keep the ID as a durable locator even if the note moves. Lookup checks the first 4 KiB of Markdown files under the configured output folders, skips symlinks and hidden entries and stops above 10,000 directory entries. Notes are limited to 2 MiB. Duplicate IDs require reconciliation.
 

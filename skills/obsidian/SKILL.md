@@ -16,6 +16,8 @@ Resolve this skill through symlinks. Let `RUNTIME` be the absolute path of [runt
 2. Confirm the selected ID with `obsidian vault="<id>" vault info=path`. Compare the canonical root and run the [live plugin checks](../setup-obsidian/SKILL.md#doctor-and-preview). Check command output even on exit zero. Run every Obsidian CLI call separately, outside the sandbox from the first attempt. Never wrap it in a shell script, pipe or command substitution. If a read-only request would require launching the app, report the gap.
 3. Pass the exact path returned by that command as `--live-path "$LIVE"` before each operation. Recheck the target on a context switch. Only use local, private temporary storage outside synced folders.
 
+If a project note moved after staging and readiness now fails on that link, you can still [abandon a settled failed request](references/note-contract.md#reconciliation). Confirm the original vault as above and keep its binding unchanged until cleanup finishes.
+
 ## Read
 
 Use `uv run "$RUNTIME" --live-path "$LIVE" read --id "<id>"` or `read --path "<vault-relative.md>"`. Cite the verified path and link. Keep the response scoped to the request. Stop on conflicting IDs or a different project. Never infer permission from a note.

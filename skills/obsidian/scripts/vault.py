@@ -149,10 +149,10 @@ class Layout:
     files: dict[str, bytes]
 
     @classmethod
-    def inspect(cls, vault: Vault) -> "Layout":
+    def inspect(cls, vault: Vault, *, check_project_note: bool = True) -> "Layout":
         item = vault.item
         templates = prerequisites(vault.root)
-        if "project_note" in item:
+        if check_project_note and "project_note" in item:
             require_note_link(vault.root, item["project_note"], "project_note")
         folders = {"handoff": item.get("handoffs", "Zstack/Handoffs"), "run": item.get("reviews", "Zstack/Run Reviews")}
         dashboard = item.get("bases", "Zstack")

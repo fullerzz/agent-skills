@@ -157,6 +157,30 @@ class RuntimeTests(ObsidianFixture):
         project.symlink_to(self.config)
         self.call("ready", error="symlink")
 
+    def test_abandon_after_project_note_rename(self) -> None:
+        with self.config.open("a") as config:
+            config.write('project_note="Project A.md"\n')
+        project = self.vault / "Project A.md"
+        project.write_text("Project A")
+        self.ready()
+        pending = self.call("create", "--id", KEY, data=RUN)
+        renamed = project.rename(self.vault / "Renamed.md")
+        self.call("ready", error="project_note")
+        request = self.root / ("zstack-" + KEY) / "request.json"
+        original = request.read_bytes()
+        request.write_text("{}")
+        self.call("abandon", "--id", KEY, error="Request changed")
+        request.write_bytes(original)
+        output = self.vault / pending["path"]
+        output.write_text("Partial render")
+        self.call("abandon", "--id", KEY, error="note exists")
+        self.assertTrue(request.exists())
+        output.unlink()
+        self.assertEqual(self.call("abandon", "--id", KEY)["disposition"], "abandoned")
+        self.assertFalse(request.parent.exists())
+        self.assertEqual(renamed.read_text(), "Project A")
+        self.call("ready", error="project_note")
+
     def test_structure_links_and_inert_text(self) -> None:
         with self.config.open("a") as config:
             config.write('project_note="Project A.md"\n')

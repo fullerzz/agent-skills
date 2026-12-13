@@ -217,7 +217,8 @@ def main() -> None:
 
     args = parser.parse_args()
     vault = Vault.resolve(args.config, args.live_path)
-    layout = Layout.inspect(vault)
+    # Abandon checks the original binding and staged data without following the project link.
+    layout = Layout.inspect(vault, check_project_note=args.action != "abandon")
     verified = layout.ready()
     if args.action == "ready":
         response = {"vault": vault.id, "root": str(vault.root), "verified_at": verified}
