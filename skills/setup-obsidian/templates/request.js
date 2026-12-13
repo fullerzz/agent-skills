@@ -13,7 +13,7 @@ if (data.schema !== 1 || data.kind !== kind || data.id !== id ||
     typeof data.attention !== "boolean") throw Error("Invalid or expired zstack request");
 const text = value => {
     if (typeof value !== "string" || !value.trim()) throw Error("Missing note field");
-    return value.replace(/[\r\n]+/g, " ").replace(/[&<>\[\]\x60*_\\|~$]/g,
+    return value.replace(/[\r\n]+/g, " ").replace(/[&<>\[\]\x60*_\\|~$%#]/g,
         c => "&#" + c.charCodeAt(0) + ";");
 };
 const section = (heading, value) => {
@@ -21,7 +21,11 @@ const section = (heading, value) => {
 };
 tR += "---\nzs_schema: 1\n";
 for (const key of ["kind", "id", "project", "created", "status", "branch", "head"]) {
-    if (data[key] != null) tR += "zs_" + key + ": " + JSON.stringify(text(data[key])) + "\n";
+    if (data[key] != null) {
+        const field = JSON.stringify(data[key]).replace(/[<>\[\]%]/g,
+            c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+        tR += "zs_" + key + ": " + field + "\n";
+    }
 }
 tR += "zs_attention: " + data.attention + "\n---\n\n# " + text(data.title) + "\n";
 for (const link of [data.projectNote, data.related]) {

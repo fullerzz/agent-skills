@@ -25,6 +25,8 @@ bases = "Zstack"
 
 Use the approved vault, never a guessed name or last active window. Match one workspace root including its descendants. Map separate worktrees explicitly. Reject overlaps. The last three paths are optional defaults. Both note kinds can share an existing notes folder. Keep work and personal bindings independent.
 
+Optionally set `project_note` to an existing vault-relative Markdown path before verifying. Follow the [shared note contract](../obsidian/references/note-contract.md) for link syntax. Keep the sibling obsidian and setup-obsidian skills installed together. Updating managed template bytes requires applying the upgrade and verifying again.
+
 For an unmapped checkout, put just the proposed stanza in a private temporary TOML file outside the vault and repository. Use `uv run "$SETUP" preview --proposal "$DRAFT"` at the preview step. Keep the active config path unchanged so preview checks existing roots and ownership receipts. Report the exact proposal and asset changes. On requested apply, recheck the proposal, then append that stanza to the active config (create it if absent), preserving unrelated entries. Remove only your temporary draft.
 
 ## Doctor and preview

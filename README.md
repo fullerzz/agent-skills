@@ -4,14 +4,14 @@ My personal engineering skill library for Codex, Claude Code, and Hermes Agent, 
 
 Maintained for my own use and shared for reference and reuse under the [MIT license](LICENSE). I do not accept external issues or pull requests, and I do not provide user support. Please fork the repository for your own changes.
 
-Shared instructions live in `skills/`. Workflows use native host agents by default, or Herdr execution when selected explicitly or automatically by z-mode in a verified live hc terminal. The library includes 64 skills, 24 engineering principles, 22 workflow playbooks, two native agent roles, and portable helpers.
+Shared instructions live in `skills/`. Workflows use native host agents by default, or Herdr execution when selected explicitly or automatically by z-mode in a verified live hc terminal. The library includes 65 skills, 24 engineering principles, 22 workflow playbooks, two native agent roles, and portable helpers.
 
 > [!NOTE]
 > Lauren Tan's upstream pstack library can be found at [**pstack**](https://github.com/cursor/plugins/tree/main/pstack) in the GitHub repo [cursor/plugins](https://github.com/cursor/plugins).
 
 ## Install
 
-Complete setup requires Obsidian Desktop, its CLI, Templater and Bases. After installing your host, run [setup-obsidian](docs/guide/01-setup.md#obsidian) in the target workspace. The integration is under development. Setup verifies the templates with synthetic notes. Baton and Show Me Your Work still use their existing workflows.
+Complete setup requires Obsidian Desktop, its CLI, Templater and Bases. After installing your host, run [setup-obsidian](docs/guide/01-setup.md#obsidian) in the target workspace. Use [zstack:obsidian](docs/reference/workflow-skills.md#obsidian) for verified note operations. The integration is under development. Baton and Show Me Your Work still use their existing workflows.
 
 Codex can load this checkout as a native plugin: shared skills plus one trusted `SessionStart` hook. See [Codex plugin setup](docs/hosts/codex.md#native-plugin) for installation, migration from linked skills, and hook trust. `how`, `why`, and `python-best-practices` permit automatic selection in Codex. An explicit request to open or update a PR or MR also selects the [pr skill](docs/reference/workflow-skills.md#pr).
 
