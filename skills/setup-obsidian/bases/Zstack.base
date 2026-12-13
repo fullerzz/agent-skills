@@ -1,0 +1,25 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - 'zs_schema == 1'
+views:
+  - type: table
+    name: Open handoffs
+    filters:
+      and:
+        - 'zs_kind == "handoff"'
+        - 'zs_status == "open" || zs_status == "blocked"'
+    groupBy:
+      property: zs_project
+      direction: ASC
+    order: [file.name, zs_status, zs_branch, zs_created]
+  - type: table
+    name: Needs review
+    filters:
+      and:
+        - 'zs_kind == "run"'
+        - 'zs_attention == true'
+    groupBy:
+      property: zs_project
+      direction: ASC
+    order: [file.name, zs_status, zs_created]
