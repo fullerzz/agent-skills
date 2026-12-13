@@ -4,6 +4,7 @@
 import shutil
 import subprocess
 import unittest
+from pathlib import Path
 
 from test_obsidian import KEY, RUN, RuntimeFixture
 from test_package_plugin import stage_tracked_plugin
@@ -30,13 +31,9 @@ PASS = {
 
 
 @unittest.skipUnless(shutil.which("node") and shutil.which("git"), "Node and Git required")
-class BatonTests(RuntimeFixture):
+class BatonFixture(RuntimeFixture):
     def setUp(self) -> None:
         super().setUp()
-        shutil.copytree(SKILL.parent / "baton", self.skill.parent / "baton")
-        link = self.root / "linked baton"
-        link.symlink_to(self.skill.parent / "baton", target_is_directory=True)
-        self.helper = link / "scripts/baton.py"
         (self.root / "git").symlink_to(shutil.which("git"))
         self.git("init", "-q", "-b", "topic")
         self.tracked = self.project / "parser"
@@ -63,18 +60,13 @@ class BatonTests(RuntimeFixture):
             text=True,
         ).strip()
 
-    def stage(self, data: dict = PASS, error: str = "") -> dict:
-        return self.call("pass", "--id", KEY, script=self.helper, data=data, error=error)
 
-    def catch(self, *locator: str, error: str = "") -> dict:
-        return self.call("catch", *locator, script=self.helper, error=error)
+class PackagedBatonTests(BatonFixture):
+    def install_skills(self) -> Path:
+        return stage_tracked_plugin(self.root / "checkout") / "skills"
 
     def test_packaged_audit_to_in_place_pickup_after_interruption(self) -> None:
-        shipped = stage_tracked_plugin(self.root / "checkout") / "skills"
-        self.skill = shipped / "setup-obsidian"
-        self.invoke("apply")
-        self.ready()
-        self.runtime = shipped / "obsidian/scripts/runtime.py"
+        shipped = self.skill.parent
         scripts = shipped / "show-me-your-work/scripts"
         log = self.project / "decisions.tsv"
         for phase, decision in (("try", "Batch"), ("correction", "Revert")):
@@ -131,6 +123,38 @@ class BatonTests(RuntimeFixture):
         self.assertEqual(note.read_bytes(), before)
         self.assertCountEqual(note.parent.iterdir(), [note, review])
         self.assertFalse(list(self.root.glob("zstack-*/request.json")))
+
+
+class BatonTests(BatonFixture):
+    def setUp(self) -> None:
+        super().setUp()
+        shutil.copytree(SKILL.parent / "baton", self.skill.parent / "baton")
+        link = self.root / "linked baton"
+        link.symlink_to(self.skill.parent / "baton", target_is_directory=True)
+        self.helper = link / "scripts/baton.py"
+
+    def stage(self, data: dict = PASS, error: str = "") -> dict:
+        return self.call("pass", "--id", KEY, script=self.helper, data=data, error=error)
+
+    def catch(self, *locator: str, error: str = "") -> dict:
+        return self.call("catch", *locator, script=self.helper, error=error)
+
+    def test_pickup_with_different_local_vault_id_requires_handoff_id(self) -> None:
+        note = self.render_command(self.stage()["command"])
+        sender = self.call("verify", "--id", KEY)
+        original = note.read_bytes()
+
+        # Same project and synced files, separate machine-local binding and receipts.
+        self.vault_id = "fedcba0987654321"
+        self.config.write_text(self.config.read_text().replace(VAULT_ID, self.vault_id))
+        self.ready()
+        self.catch("--link", sender["link"], error="different vault")
+        caught = self.catch("--id", sender["id"])
+        self.assertEqual(caught["id"], sender["id"])
+        self.assertIn(f"vault={self.vault_id}&", caught["link"])
+        self.assertEqual(caught["verification"], "unknown")
+        self.assertEqual(caught["authority"], "unverified")
+        self.assertEqual(note.read_bytes(), original)
 
     def test_two_sessions_diverged_head_unavailable_history_and_withdrawal(self) -> None:
         self.tracked.write_text("dirty")
