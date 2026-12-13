@@ -43,10 +43,10 @@ Each unit is an experiment. State the hypothesis, make the smallest change, meas
 
 ## Phase D: Keep the audit trail
 
-Log the run via the **show-me-your-work** skill. figure-it-out's work is usually ambitious enough to keep the trail as a durable local artifact; commit or publish it only when requested. The trail plus the diff is what lets the human come back and trust the work.
+Log the run via the **show-me-your-work** skill. figure-it-out's work is usually ambitious enough to keep the trail as a durable local artifact; commit or publish it only when requested. After final verification, follow [Show Me Your Work](../show-me-your-work/SKILL.md#hand-back-the-audited-run) to audit the trail, label evidence gaps and verify the authorized Obsidian review.
 
 ## Phase E: Verify and hand back
 
 Check the whole against the Phase A predicate on the real product, not just the harness. Encode any recurring correction as a gate, a lint rule, a check, or a script (the **encode-lessons-in-structure** principle skill).
 
-**Reply:** the playbook you designed, the rigor level and why, the decision-trail path, what's verified against the predicate, and what's still open.
+**Reply:** the playbook you designed, the rigor level and why, the decision-trail path, verified review link or pending step, what's verified against the predicate, and what's still open. End with Attention.

@@ -17,7 +17,7 @@ Invoke the shared [obsidian skill](../../skills/obsidian/SKILL.md) explicitly. I
 
 ### Expected result
 
-The runtime verifies the workspace, vault and installed assets. A requested snapshot returns its ID, verified path and Obsidian link. An identical retry reuses the note. Edits, duplicate IDs or incomplete renders require reconciliation. See the [note contract](../../skills/obsidian/references/note-contract.md) for fields and recovery. Setup owns template installation. Baton uses this runtime for handoffs. Show Me Your Work still records its local trail.
+The runtime verifies the workspace, vault and installed assets. A requested snapshot returns its ID, verified path and Obsidian link. An identical retry reuses the note. Edits, duplicate IDs or incomplete renders require reconciliation. See the [note contract](../../skills/obsidian/references/note-contract.md) for fields and recovery. Setup owns template installation. Baton uses this runtime for handoffs. Show Me Your Work uses it for audited run reviews.
 
 ## Set up Obsidian {#setup-obsidian}
 
@@ -708,8 +708,8 @@ A long-running task needs a durable record of decisions and their evidence.
 
 | Host | Example invocation |
 | --- | --- |
-| Codex | `$show-me-your-work Keep a local decision trail for this migration at .audit/api-migration.tsv.` |
-| Claude Code | `/show-me-your-work Keep a local decision trail for this migration at .audit/api-migration.tsv.` |
+| Codex | `$show-me-your-work Keep a migration trail and save the audited review in Obsidian.` |
+| Claude Code | `/show-me-your-work Keep a migration trail and save the audited review in Obsidian.` |
 
 ### How it works
 
@@ -717,11 +717,11 @@ The agent maintains one append-only TSV with ts, phase, decision, why, evidence,
 
 ### Expected result
 
-A canonical local log and an Attention section identifying the reviewer and flags, or no flags. Wrong entries receive superseding rows.
+The canonical local log, a verified Obsidian review link and ID, and a final Attention section naming the reviewer and any flags. Wrong entries receive superseding rows. The review preserves scoped row numbers and reversal reasons. A later handback links to its predecessor.
 
 ### Dependencies and limits
 
-Defaults to an uncommitted working artifact. The bundled log helper resolves from the loaded skill’s real directory and sanitizes tabs, newlines, and spreadsheet formula prefixes. History gaps and parent-only review are labeled. Commit requires authorization.
+Defaults to an uncommitted working artifact. The bundled log helper resolves from the loaded skill’s real directory and sanitizes tabs, newlines, and spreadsheet formula prefixes. History gaps and parent-only review are labeled. [Run reviews](../guide/04-long-work.md#review-a-run-in-obsidian) require verified templates and vault write authority. Without either, the review stays pending. Commit requires separate authorization.
 
 [Full show-me-your-work instructions](https://github.com/fullerzz/agent-skills/blob/main/skills/show-me-your-work/SKILL.md)
 
