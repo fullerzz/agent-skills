@@ -31,7 +31,7 @@ Catch-up stays read-only, composing comparisons in chat from existing evidence w
 
 ## Save a handoff
 
-Run [setup-obsidian](../reference/workflow-skills.md#setup-obsidian) in each workspace. If you installed the earlier templates, preview, apply and verify the updated Baton template. Then invoke [Baton](../reference/workflow-skills.md#baton) at a safe stopping point.
+Run [setup-obsidian](../reference/workflow-skills.md#setup-obsidian) in each workspace. Before upgrading, [reconcile pending requests](../../skills/setup-obsidian/SKILL.md#apply) with the previous version. Then preview, apply and verify the updated Baton template. Then invoke [Baton](../reference/workflow-skills.md#baton) at a safe stopping point.
 
 ::: code-group
 
@@ -47,9 +47,9 @@ $baton catch <handoff link or ID>
 
 :::
 
-Pass returns a verified Obsidian link and ID. Start a fresh session in the destination checkout and use catch with that locator. The note leads with the first action and records the goal, corrections, restrictions, Git state and evidence pointers. Catch checks the live checkout, PR and CI. Missing private evidence stays an explicit gap. If a grant changed after the handoff, the newer restriction governs. Read-only pickup leaves the note open.
+Pass returns a verified Obsidian link and ID. Start a fresh session in the destination checkout and use catch with that locator. On another machine, confirm successful verification from the sender before relying on a recovery ID. The note leads with the first action and records the goal, corrections, restrictions, Git state and evidence pointers. Catch checks the live checkout, PR and CI. Missing private evidence stays an explicit gap. If a grant changed after the handoff, the newer restriction governs. Read-only pickup leaves the note open.
 
-[Pause safely](../../skills/z-mode/playbooks/pause-safely.md) also preserves an operational record under `.agent-work/<slug>/`. Keep local files, source paths and worker bindings on the source machine. The note cannot transfer dirty work or restart processes. [Herdr pause and resume](herdr.md#turn-it-off-pause-or-resume) explains how to reconcile live workers.
+[Pause safely](../../skills/z-mode/playbooks/pause-safely.md) preserves an operational record under `.agent-work/<slug>/`. A pause alone grants no vault write. Without a requested or previously authorized shared handoff, recovery stays local. Keep local files, source paths and worker bindings on the source machine. The note cannot transfer dirty work or restart processes. [Herdr pause and resume](herdr.md#turn-it-off-pause-or-resume) explains how to reconcile live workers.
 
 If rendering fails, keep the ID and verify before retrying. Worker shutdown and the operational record remain necessary even when the handoff is incomplete. Older v1 cards remain readable. Never paste a transcript into the vault.
 

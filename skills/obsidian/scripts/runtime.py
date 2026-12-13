@@ -15,7 +15,18 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import unquote, urlencode
 
-from notes import Record, make_job, properties, request_path, stage, staging_root, valid_id, validate, verify_render
+from notes import (
+    Record,
+    check_sections,
+    make_job,
+    properties,
+    request_path,
+    stage,
+    staging_root,
+    valid_id,
+    validate,
+    verify_render,
+)
 from vault import Layout, Vault, default_config, digest, inside, require, require_note_link, write_json
 
 MAX_NOTE = 2 * 1024 * 1024
@@ -72,18 +83,33 @@ def note_identity(layout: Layout, name: str, body: str) -> str:
     return meta["id"]
 
 
+def local_verification(layout: Layout, key: str, content: bytes) -> str:
+    receipt = operation(layout, key)
+    if not receipt.exists():
+        return "unknown"
+    checksum = json.loads(receipt.read_bytes()).get("sha256")
+    if not checksum:
+        return "unfinished"
+    return "verified" if checksum == digest(content) else "edited"
+
+
 def read(layout: Layout, name: str | None, key: str | None) -> Record:
     if key:
         name = locate(layout, key)
     if not name:
         raise ValueError("No matching note")
-    body = note_path(layout, name).read_text(encoding="utf-8")
+    content = note_path(layout, name).read_bytes()
+    body = content.decode().replace("\r\n", "\n")
     note_id = note_identity(layout, name, body)
     if key is None:
         require(locate(layout, note_id) == name, "Note ID mismatch")
     else:
         require(key == note_id, "Note ID mismatch")
-    return {**result(layout, name, note_id, "read"), "content": body}
+    return {
+        **result(layout, name, note_id, "read"),
+        "content": body,
+        "verification": local_verification(layout, note_id, content),
+    }
 
 
 def read_link(layout: Layout, link: str) -> Record:
@@ -99,6 +125,8 @@ def read_link(layout: Layout, link: str) -> Record:
 def review_path(layout: Layout, key: str) -> str:
     review = read(layout, None, key)
     require(properties(review["content"], edited=True)["kind"] == "run", "Expected a run review")
+    require(review["verification"] != "unfinished", "Unverified local review. Reconcile the ID before linking")
+    check_sections(review["content"], "run", {"flags"})
     require_note_link(layout.vault.root, review["path"], "review link")
     return review["path"]
 
@@ -187,6 +215,11 @@ def abandon(layout: Layout, key: str) -> Record:
     return {"id": key, "disposition": "abandoned"}
 
 
+def check_review_link(layout: Layout, record: Record) -> None:
+    if "review_id" in record:
+        require(review_path(layout, record["review_id"]) == record["related"], "Review moved. Reconcile the link")
+
+
 def verify(layout: Layout, key: str, wait: float) -> Record:
     op = operation(layout, key)
     record = json.loads(op.read_bytes())
@@ -199,6 +232,7 @@ def verify(layout: Layout, key: str, wait: float) -> Record:
         content = note_path(layout, name).read_bytes()
         require(digest(content) == record["sha256"], "Note edited. Preserve and reconcile")
         require(note_identity(layout, name, content.decode().replace("\r\n", "\n")) == key, "Note ID mismatch")
+        check_review_link(layout, record)
         if str(staging_root(layout)) == record["staging_root"]:
             clear_request(layout, key, record)
         return result(layout, name, key, "already-present")
@@ -219,8 +253,9 @@ def verify(layout: Layout, key: str, wait: float) -> Record:
                 raise ValueError("Render incomplete. Recheck this ID with verify before any retry") from None
             time.sleep(0.15)
     require(locate(layout, key) == name, "Unexpected render destination")
+    check_review_link(layout, data)
     if "review_id" in data:
-        require(review_path(layout, data["review_id"]) == data["related"], "Review moved during render")
+        record.update(review_id=data["review_id"], related=data["related"])
     write_json(op, {**record, "sha256": checksum})
     clear_request(layout, key, record)
     return result(layout, name, key, "created")

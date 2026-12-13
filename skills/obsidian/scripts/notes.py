@@ -141,6 +141,17 @@ def properties(body: str, *, edited: bool = False) -> Record:
     return values
 
 
+def check_sections(body: str, kind: str, extra: set[str]) -> None:
+    """Validate the required sections independently of machine-local render receipts."""
+    sections = re.split(r"(?m)^##[ \t]+", body.split("\n---\n", 1)[1])[1:]
+    entries = [part.partition("\n") for part in sections]
+    needed = REQUIRED[kind] | {"decisions", "evidence"} | extra
+    for field, heading in SECTIONS[kind].items():
+        values = [value.strip() for title, _, value in entries if title.strip() == heading]
+        if values or field in needed:
+            require(len(values) == 1 and values[0], f"Incomplete or ambiguous {kind} section: {heading}")
+
+
 def literal(value: str) -> str:
     """Require the exact decimal escapes used by request.js, including inert embeds."""
     single_line = re.sub(r"[\r\n]+", " ", value)

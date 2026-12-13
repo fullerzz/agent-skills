@@ -21,7 +21,7 @@ Invoke [setup-obsidian](../../skills/setup-obsidian/SKILL.md) in the project che
 
 Each machine keeps its own workspace mappings in `~/.config/zstack/obsidian.toml` or the equivalent under XDG_CONFIG_HOME. Reapply to repair missing assets or update unmodified managed copies. Keep edited templates until you resolve the differences. Installation never moves existing notes or enables plugins.
 
-After upgrading from the initial setup release, apply the updated templates and verify them again. Z-mode checks readiness at the start of work. For a direct operation, select [zstack:obsidian](../reference/workflow-skills.md#obsidian) to distinguish the shared skill from other Obsidian plugins. It can create requested snapshots and read an exact ID or path. No session hook reads or creates notes.
+Before an upgrade, [reconcile pending operations](../../skills/setup-obsidian/SKILL.md#apply) with the previous version. Then apply the updated templates and verify them again. Z-mode checks readiness at the start of work. For a direct operation, select [zstack:obsidian](../reference/workflow-skills.md#obsidian) to distinguish the shared skill from other Obsidian plugins. It can create requested snapshots and read an exact ID or path. No session hook reads or creates notes.
 
 ## Install
 

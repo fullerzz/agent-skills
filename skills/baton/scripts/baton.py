@@ -14,8 +14,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "obsidian/scripts"))
-from notes import SECTIONS, Record, properties
-from runtime import create, operation, read, read_link, run_cli, snapshot_input
+from notes import Record, check_sections, properties
+from runtime import create, read, read_link, run_cli, snapshot_input
 from vault import Layout, Vault, default_config, require
 
 LANDING = {
@@ -85,16 +85,10 @@ def prepare(layout: Layout, key: str, fields: Record) -> Record:
 def pickup(layout: Layout, note: Record) -> Record:
     meta = properties(note["content"], edited=True)
     require(meta["kind"] == "handoff", "Expected a handoff")
-    # Receipts are machine-local. A known unfinished pass needs reconciliation, even if a file appeared.
-    receipt = operation(layout, note["id"])
-    if receipt.exists():
-        require(json.loads(receipt.read_bytes()).get("sha256"), "Unverified local pass. Reconcile the ID before pickup")
+    require(note["verification"] != "unfinished", "Unverified local pass. Reconcile the ID before pickup")
     require(meta["status"] in ("open", "blocked", "resumed", "superseded"), "Invalid handoff status")
-    body = note["content"].split("\n---\n", 1)[1]
-    for field in ("next", "goal", "decisions", "evidence", "authority"):
-        heading = SECTIONS["handoff"][field]
-        parts = body.split(f"\n## {heading}\n")
-        require(len(parts) == 2 and parts[1].split("\n## ", 1)[0].strip(), "Incomplete or ambiguous handoff")
+    extra = REQUIRED | {"blockers"} if meta["status"] == "blocked" else REQUIRED
+    check_sections(note["content"], "handoff", extra)
     try:
         cutoff = datetime.fromisoformat(meta["created"])
     except (KeyError, TypeError, ValueError):

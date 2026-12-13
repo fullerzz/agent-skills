@@ -285,7 +285,7 @@ Codex: $z-mode Pause now and save a concrete resume note for the import fix.
 Claude Code: /z-mode Pause now and save a concrete resume note for the import fix.
 ```
 
-Stop at an atomic boundary and drain children even if Obsidian is unavailable. Keep private workspace and worker state in the local record. Pass one verified [Baton handoff](workflow-skills.md#baton) with the same ID throughout. Return the link or incomplete step, local record path and first action.
+Stop at an atomic boundary and drain children even if Obsidian is unavailable. Keep private workspace and worker state in the local record. Only pass a shared [Baton handoff](workflow-skills.md#baton) when requested or already authorized. Reuse its ID throughout. Return the local record path, first action and whether the vault write was skipped, verified or incomplete.
 
 **Prerequisites and limits:** No side-effect commit, push, or discard. The private record lives under `.agent-work/<slug>`; verify it survives teardown and refresh live state on resume.
 
