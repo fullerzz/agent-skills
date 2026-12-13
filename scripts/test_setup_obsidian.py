@@ -148,6 +148,21 @@ class SetupObsidianTests(ObsidianFixture):
         (self.settings / "community-plugins.json").write_text("[]")
         self.invoke("doctor", error="Templater")
 
+    def test_fresh_vault_names_the_next_setup_step_without_writing_settings(self) -> None:
+        for path, message in (
+            (self.settings / "core-plugins.json", "Bases"),
+            (self.settings / "community-plugins.json", "Templater"),
+            (self.plugin / "data.json", "Templater template folder"),
+        ):
+            original = path.read_bytes()
+            path.unlink()
+            self.invoke("doctor", error=message)
+            self.assertFalse(path.exists())
+            path.write_bytes(original)
+        (self.plugin / "data.json").write_text("{}")
+        self.invoke("apply", error="Templater template folder")
+        self.assertFalse(self.base.exists())
+
     def test_no_traversal_or_symlink(self) -> None:
         self.templates.joinpath("zstack").symlink_to(self.project, target_is_directory=True)
         self.invoke("apply", error="symlink")

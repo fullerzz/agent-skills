@@ -6,6 +6,7 @@ import subprocess
 import unittest
 
 from test_obsidian import KEY, RUN, RuntimeFixture
+from test_package_plugin import stage_tracked_plugin
 from test_setup_obsidian import SKILL, VAULT_ID
 
 REVIEW = "b" * 32
@@ -67,6 +68,69 @@ class BatonTests(RuntimeFixture):
 
     def catch(self, *locator: str, error: str = "") -> dict:
         return self.call("catch", *locator, script=self.helper, error=error)
+
+    def test_packaged_audit_to_in_place_pickup_after_interruption(self) -> None:
+        shipped = stage_tracked_plugin(self.root / "checkout") / "skills"
+        self.skill = shipped / "setup-obsidian"
+        self.invoke("apply")
+        self.ready()
+        self.runtime = shipped / "obsidian/scripts/runtime.py"
+        scripts = shipped / "show-me-your-work/scripts"
+        log = self.project / "decisions.tsv"
+        for phase, decision in (("try", "Batch"), ("correction", "Revert")):
+            subprocess.run([scripts / "log.sh", log, phase, decision, "Measure", "Trial", "Done"], check=True)
+        selection = ("--log", str(log), "--first")
+        helper = scripts / "review.py"
+        audit = {
+            "snapshot": self.call(*selection, "inspect", script=helper)["snapshot"],
+            "title": "Parser",
+            "status": "complete",
+            "basis": "digest",
+            "reviewer": "parent-only",
+            "outcome": "Reverted",
+            "next": "Check cold cache",
+            "entries": [
+                {
+                    "rows": [2],
+                    "decision": "Batch",
+                    "why": "Speed",
+                    "result": "Faster",
+                    "scope": "local",
+                    "evidence": "A",
+                },
+                {
+                    "rows": [3],
+                    "decision": "Revert",
+                    "why": "Warm cache",
+                    "result": "Restored",
+                    "scope": "local",
+                    "evidence": "B",
+                    "supersedes": 2,
+                    "reversal": "Gain disappeared",
+                },
+            ],
+        }
+        pending = self.call(*selection, "prepare", script=helper, data=audit)
+        review = self.render_command(pending["command"])
+        self.assertIn("Gain disappeared", review.read_text())
+        self.call(*selection, "verify", "--id", pending["id"], script=helper)
+        sender = shipped / "baton/scripts/baton.py"
+        data = {**PASS, "review_id": pending["id"], "evidence": "Local trial B"}
+        job = self.call("pass", "--id", KEY, data=data, script=sender)
+        self.call("verify", "--id", KEY, "--wait", "0", error="incomplete")
+        note = self.render_command(job["command"])
+        before = note.read_bytes()
+        retry = self.call("pass", "--id", KEY, data=data, script=sender)
+        self.assertEqual(retry["disposition"], "created")
+        self.assertIn(pending["path"][:-3], note.read_text())
+        self.git("commit", "--allow-empty", "-qm", "intervening commit")
+        receiver = SKILL.parent / "baton/scripts/baton.py"
+        pickup = self.call("catch", "--link", retry["link"], script=receiver)
+        self.assertEqual(pickup["comparison"], {"branch": "verified", "head": "contradicted"})
+        self.assertEqual(pickup["authority"], "unverified")
+        self.assertEqual(note.read_bytes(), before)
+        self.assertCountEqual(note.parent.iterdir(), [note, review])
+        self.assertFalse(list(self.root.glob("zstack-*/request.json")))
 
     def test_two_sessions_diverged_head_unavailable_history_and_withdrawal(self) -> None:
         self.tracked.write_text("dirty")
