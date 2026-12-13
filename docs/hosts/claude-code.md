@@ -1,6 +1,6 @@
 # Claude Code setup
 
-After host installation, invoke `/zstack:setup-obsidian` in the target workspace to complete [required Obsidian setup](../guide/01-setup.md#obsidian). Plugin discovery alone does not configure a vault.
+After host installation, invoke `/zstack:setup-obsidian` in the target workspace to complete [required Obsidian setup](../guide/01-setup.md#obsidian). Run `claude plugin list` to confirm the checkout path. Use `/zstack:baton` with the verified link or ID in a fresh session to catch a handoff. See [cross-host verification](../validation.md#obsidian-mvp).
 
 ## Native plugin
 

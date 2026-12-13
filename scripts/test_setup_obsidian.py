@@ -29,6 +29,8 @@ fs.writeFileSync(file,execute(tp,require),{flag:"wx"});
 
 
 class ObsidianFixture(unittest.TestCase):
+    vault_id = VAULT_ID
+
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -49,16 +51,22 @@ class ObsidianFixture(unittest.TestCase):
         self.config = self.root / "obsidian.toml"
         self.config.write_text(
             f'[[workspace]]\nroot="{self.project}"\nvault="{self.vault}"\n'
-            f'vault_id="{VAULT_ID}"\nproject="test"\nhandoffs="Notes"\nreviews="Notes"\n'
+            f'vault_id="{self.vault_id}"\nproject="test"\nhandoffs="Notes"\nreviews="Notes"\n'
         )
         self.cli = self.root / "obsidian"
         self.cli.write_text("#!/bin/sh\necho 'Error: Vault not found'\n")
         self.cli.chmod(0o700)
         self.env = {**os.environ, "PATH": str(self.root), "TMPDIR": str(self.root)}
-        self.skill = self.root / "skills/setup-obsidian"
+        self.skill = self.install_skills() / "setup-obsidian"
+
+    @property
+    def batch(self) -> Path:
+        return self.root / f"obsidian-{self.vault_id}/verification.json"
+
+    def install_skills(self) -> Path:
         shutil.copytree(SKILL.parent / "obsidian", self.root / "skills/obsidian")
-        shutil.copytree(SKILL, self.skill)
-        self.batch = self.root / f"obsidian-{VAULT_ID}/verification.json"
+        shutil.copytree(SKILL, self.root / "skills/setup-obsidian")
+        return self.root / "skills"
 
     def invoke(self, action: str, *options: str, error: str = "", live: str | None = None) -> str:
         args = [sys.executable, str(self.skill / "scripts/setup.py"), action, "--config", str(self.config), *options]
@@ -82,12 +90,12 @@ class ObsidianFixture(unittest.TestCase):
 
     def render_command(self, line: str) -> Path:
         _, vault, command, template, output = shlex.split(line)
-        self.assertEqual((vault, command), ("vault=" + VAULT_ID, "templater:create-from-template"))
+        self.assertEqual((vault, command), ("vault=" + self.vault_id, "templater:create-from-template"))
         name = output.removeprefix("file=")
         args = [shutil.which("node"), "-e", RENDER, template.removeprefix("template="), name]
         bad = subprocess.run([*args, "wrong"], cwd=self.vault, env=self.env, capture_output=True, check=False)
         self.assertIn(b"Invalid or expired", bad.stderr)
-        subprocess.run([*args, VAULT_ID], cwd=self.vault, env=self.env, check=True)
+        subprocess.run([*args, self.vault_id], cwd=self.vault, env=self.env, check=True)
         return self.vault / name
 
 
@@ -147,6 +155,21 @@ class SetupObsidianTests(ObsidianFixture):
         (self.settings / "core-plugins.json").write_text('{"bases":true}')
         (self.settings / "community-plugins.json").write_text("[]")
         self.invoke("doctor", error="Templater")
+
+    def test_fresh_vault_names_the_next_setup_step_without_writing_settings(self) -> None:
+        for path, message in (
+            (self.settings / "core-plugins.json", "Bases"),
+            (self.settings / "community-plugins.json", "Templater"),
+            (self.plugin / "data.json", "Templater template folder"),
+        ):
+            original = path.read_bytes()
+            path.unlink()
+            self.invoke("doctor", error=message)
+            self.assertFalse(path.exists())
+            path.write_bytes(original)
+        (self.plugin / "data.json").write_text("{}")
+        self.invoke("apply", error="Templater template folder")
+        self.assertFalse(self.base.exists())
 
     def test_no_traversal_or_symlink(self) -> None:
         self.templates.joinpath("zstack").symlink_to(self.project, target_is_directory=True)

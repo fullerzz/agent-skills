@@ -17,7 +17,7 @@ Invoke the shared [obsidian skill](../../skills/obsidian/SKILL.md) explicitly. I
 
 ### Expected result
 
-The runtime verifies the workspace, vault and installed assets. A requested snapshot returns its ID, verified path and Obsidian link. An identical retry reuses the note. Edits, duplicate IDs or incomplete renders require reconciliation. See the [note contract](../../skills/obsidian/references/note-contract.md) for fields and recovery. Setup owns template installation. Baton uses this runtime for handoffs. Show Me Your Work uses it for audited run reviews.
+The runtime verifies the workspace, vault and installed assets. A requested snapshot returns its ID, verified path and Obsidian link. An identical retry reuses the note. Edits, duplicate IDs or incomplete renders require reconciliation. See the [note contract](../../skills/obsidian/references/note-contract.md) for fields and recovery. Setup owns template installation. See [recovery](../guide/01-setup.md#obsidian-recovery) and [removal](../guide/01-setup.md#obsidian-removal). Baton uses this runtime for handoffs. Show Me Your Work uses it for audited run reviews.
 
 ## Set up Obsidian {#setup-obsidian}
 

@@ -81,14 +81,23 @@ def binding(config: Path, proposal: Path | None = None) -> tuple[dict[str, str],
 
 
 def prerequisites(vault: Path) -> str:
+    def setting(name: str, repair: str) -> object:
+        path = inside(vault, ".obsidian/" + name)
+        require(path.is_file(), repair)
+        return json.loads(path.read_bytes())
+
     require(shutil.which("obsidian"), "Enable Obsidian's official CLI and add it to PATH")
-    core = json.loads(inside(vault, ".obsidian/core-plugins.json").read_bytes())
-    require(core.get("bases") is True, "Enable the Bases core plugin")
-    plugins = json.loads(inside(vault, ".obsidian/community-plugins.json").read_bytes())
-    require("templater-obsidian" in plugins, "Install and enable Templater")
-    settings = json.loads(inside(vault, ".obsidian/plugins/templater-obsidian/data.json").read_bytes())
+    core = setting("core-plugins.json", "Open this vault in Desktop and enable Bases")
+    require(isinstance(core, dict) and core.get("bases") is True, "Enable the Bases core plugin")
+    plugins = setting("community-plugins.json", "Install and enable Templater")
+    require(isinstance(plugins, list) and "templater-obsidian" in plugins, "Install and enable Templater")
+    settings = setting("plugins/templater-obsidian/data.json", "Configure a Templater template folder")
+    if not isinstance(settings, dict):
+        raise ValueError("Check Templater settings")
     require(not settings.get("trigger_on_file_creation"), "Check Templater new-file automation before using zstack")
-    folder = settings["templates_folder"]
+    folder = settings.get("templates_folder")
+    if not isinstance(folder, str) or not folder.strip():
+        raise ValueError("Configure a Templater template folder")
     require(inside(vault, folder).is_dir(), "Configure an existing Templater folder")
     require(not folder.startswith("."), "Use a visible Templater folder")
     return folder + "/zstack"

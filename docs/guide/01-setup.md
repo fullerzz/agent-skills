@@ -23,6 +23,23 @@ Each machine keeps its own workspace mappings in `~/.config/zstack/obsidian.toml
 
 Before an upgrade, [reconcile pending operations](../../skills/setup-obsidian/SKILL.md#apply) with the previous version. Then apply the updated templates and verify them again. Z-mode checks readiness at the start of work. For a direct operation, select [zstack:obsidian](../reference/workflow-skills.md#obsidian) to distinguish the shared skill from other Obsidian plugins. It can create requested snapshots and read an exact ID or path. No session hook reads or creates notes.
 
+### Obsidian recovery
+
+| Symptom | Next step |
+| --- | --- |
+| Missing CLI or wrong vault | Enable the CLI in Desktop, reopen your terminal and run `obsidian help`. Check `obsidian vault="<id>" vault info=path` against the workspace binding. Stop on a mismatch. |
+| Bases or Templater unavailable | Open the target vault, enable Bases and check community plugin trust. Enable Templater, select an existing template folder and check `obsidian vault="<id>" help templater:create-from-template` for both file and template arguments. Run each CLI command separately. |
+| Managed file missing or changed | Preview again. Run `apply` to repair missing files and upgrade unchanged owned assets. Back up edits and compare them with the bundled version before choosing what to restore. Reverify after repair. |
+| Render timed out | Retain the ID, binding and temporary directory. Inspect the destination and verify the same ID before any retry. Never repeat the create command. |
+
+For an interrupted run review, use [review verification](../../skills/show-me-your-work/references/run-review.md#render-and-verify) so its local history advances. For a Baton pass, use [runtime verification](../../skills/obsidian/references/note-contract.md#reconciliation). Preserve partial files and human edits. Abandon an operation only after confirming that no writer or output remains. For an interrupted setup batch, follow [setup cleanup](../../skills/setup-obsidian/SKILL.md#verify).
+
+### Obsidian removal
+
+Uninstalling a host leaves the vault intact. To retire a binding, settle outstanding requests first. Preserve the local receipts and remove only the intended workspace stanza. Other workspaces or devices may still use this vault.
+
+When retiring the assets too, confirm no other binding uses them. Open `obsidian-<vault_id>/assets.json` beside the machine configuration. Check that its root matches the vault. Compare the SHA-256 of each listed file with its recorded digest. Remove only matching owned copies of `Baton.md`, `Run Review.md` and `Zstack.base` at those exact paths. Keep any file whose receipt is missing or whose contents changed for manual review. Leave folders, notes, plugin settings and unrelated files alone.
+
 ## Install
 
 Choose one installation method per host.

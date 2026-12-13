@@ -4,6 +4,31 @@ outline: [2, 3]
 
 # Validation
 
+## Obsidian MVP
+
+On 2026-12-13 I tested [`a944c34`](https://github.com/fullerzz/agent-skills/commit/a944c34052a5dc6741476fb10a843d2e82f204a2), the 0.34.0 candidate based on `a602b69`. The machine ran macOS 27.2.1, Obsidian Desktop 1.15.1, Templater 2.27.0, Node 26.12.0 and uv 0.13.14. The test used temporary host configurations, a disposable Desktop profile, two synthetic vaults and a separate Git project.
+
+| Installation | Observed result |
+| --- | --- |
+| Codex CLI 0.177.4 | Installed from a local marketplace built in an isolated Git clone. The staged package and installed cache matched all 624 tracked resources byte for byte. The app server listed 65 zstack skills, including all four Obsidian workflows. The cached helpers completed setup, audit, pass and retry. |
+| Claude Code 2.1.346 | Installed the local marketplace plugin. The CLI reported the checkout as its source and validated 65 skills. The in-place Baton helper caught the link after an intervening commit, confirmed the branch, contradicted the old head and left authority unverified. The note checksum stayed unchanged. |
+| Hermes Agent 1.0.3, Python 3.14.9 | Ran plugin doctor and discovery with the installed interpreter environment and an isolated profile. Explicit `skill_view` calls loaded all four skills, a template and both references. The terminal tool prepared, verified, read and retried a review. The coordinator dispatched the standalone Desktop CLI command. |
+| Linked Codex and Claude Code | Installed both hosts into a temporary home. The Codex link prepared a review, the Claude link verified it and retry returned the original ID. |
+
+The project-only triage skill stayed out of the distribution. Structural validation counts 66 skills including that project skill. The four shipped workflows retain their explicit invocation policies. The package contained no vault bindings, staged requests or receipts.
+
+### Live checks
+
+- Setup named missing Templater. One read-only plugin listing reported an unknown command. Rechecking CLI help and repeating the listing confirmed Bases and Templater before the next render. Three fixture renders passed verification. Reading view showed the first action and flagged Attention section. Open handoffs listed only the blocked fixture and Needs review listed only the flagged review. Cleanup removed all three fixtures. Reapplying reported three unchanged assets.
+- With the control window focused, an ID-targeted write reached the selected vault. The control vault retained only its original note. A mismatched live path failed before staging. A literal Templater expression and a wiki link in a finding rendered as text. Only the explicit project and run links resolved.
+- A synthetic parent-only digest recorded a reversal with local evidence. A check before dispatch returned incomplete. After discarding the create response, a fresh process verified the original ID. Retrying a pass after creation but before acknowledgment recovered the same note. Further retries returned the verified IDs without another render.
+- The metadata cache reported a number for the schema, strings for IDs and booleans for attention. Clean reviews omitted reversals and showed No flags. Changing the synthetic handoff to resumed and clearing the review flag emptied the two views. Retry detected the edit and preserved it.
+- In a separate upgrade fixture, an edited Run Review template blocked apply and kept its contents. With the owned phase 3 copy restored, apply upgraded only that template and preserved an unrelated custom file.
+
+### Coverage limits
+
+The CLI tests exercised local host discovery and separate helper processes on one Mac. The Codex and Claude Code steps used their installed paths directly. Hermes used a local directory plugin enabled by fixture configuration and its existing dependencies. Hermes declined CLI enablement under the isolated launcher, so the test enabled the directory plugin in the temporary profile. Remote Hermes installation and dependency admission, model-driven conversations, independent transcript review, sync between devices and work-machine policy remain unverified. The interruption tests simulated a lost response and a stopped caller, without terminating Desktop.
+
 ## Show Me Your Work — 2026-12-13
 
 On macOS, an isolated Obsidian Desktop 1.15.1 profile with Templater 2.27.0 exercised phase 4 based on `f49877e`. Setup verified the three synthetic renders and both Base views. The real logger recorded two interleaved runs in a temporary repository. Reading view showed the first run's two stretches, a reversal and a missing trace. The other run's decision stayed out. Needs review listed the flagged note once and an identical retry reused its ID.
