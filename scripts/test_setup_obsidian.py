@@ -55,8 +55,8 @@ class SetupObsidianTests(unittest.TestCase):
         shutil.copytree(SKILL, self.skill)
         self.batch = self.root / f"obsidian-{VAULT_ID}/verification.json"
 
-    def invoke(self, action: str, *, error: str = "", live: str | None = None) -> str:
-        args = [sys.executable, str(self.skill / "scripts/setup.py"), action, "--config", str(self.config)]
+    def invoke(self, action: str, *options: str, error: str = "", live: str | None = None) -> str:
+        args = [sys.executable, str(self.skill / "scripts/setup.py"), action, "--config", str(self.config), *options]
         if action not in ("preview", "doctor"):
             args.extend(["--live-path", str(self.vault) if live is None else live])
         result = subprocess.run(args, cwd=self.project, env=self.env, capture_output=True, text=True, check=False)
@@ -66,6 +66,26 @@ class SetupObsidianTests(unittest.TestCase):
         else:
             self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
+
+    def test_preview_new_binding_with_and_without_existing_config(self) -> None:
+        proposal = self.project / "draft.toml"
+        self.config.rename(proposal)
+        self.assertEqual(self.invoke("preview", "--proposal", str(proposal)).count("create:"), 3)
+        self.assertFalse(self.config.exists())
+        self.assertFalse(self.base.exists())
+        self.config.write_text(proposal.read_text().replace(str(self.project), str(self.project / "nested")))
+        self.invoke("preview", "--proposal", str(proposal), error="overlap")
+        self.config.write_text(proposal.read_text())
+        self.invoke("apply")
+        other = proposal.read_text().replace(str(self.project), str(self.root / "other"))
+        self.config.write_text(other)
+        source = self.skill / "templates/Baton.md"
+        source.write_text(source.read_text() + "\n")
+        self.assertIn("upgrade:", self.invoke("preview", "--proposal", str(proposal)))
+        self.baton.write_text("custom")
+        self.assertIn("conflict:", self.invoke("preview", "--proposal", str(proposal), error="conflicting"))
+        self.assertEqual(self.baton.read_text(), "custom")
+        self.assertEqual(self.config.read_text(), other)
 
     def test_preview_apply_repeat_and_upgrade(self) -> None:
         self.assertEqual(self.invoke("preview").count("create:"), 3)
@@ -121,9 +141,19 @@ class SetupObsidianTests(unittest.TestCase):
         self.assertFalse(self.batch.exists())
         self.assertFalse(list(self.root.glob("zstack-*")))
 
-    @unittest.skipUnless(shutil.which("node"), "Node required for Templater fixture")
-    def test_installed_templates_and_safe_cleanup(self) -> None:
+    def test_changed_temp_directory_retains_recoverable_batch(self) -> None:
         self.invoke("apply")
+        self.invoke("verify")
+        self.env["TMPDIR"] = str(self.project)
+        for action in ("check", "cleanup"):
+            self.invoke(action, error="staging root")
+            self.assertTrue(self.batch.exists())
+            self.assertEqual(len(list(self.root.glob("zstack-*/request.json"))), 3)
+        self.env["TMPDIR"] = str(self.root)
+        self.invoke("cleanup")
+        self.assertFalse(list(self.root.glob("zstack-*")))
+
+    def render(self) -> list[Path]:
         commands = self.invoke("verify").splitlines()
         outputs = []
         for line in commands:
@@ -140,6 +170,12 @@ class SetupObsidianTests(unittest.TestCase):
         self.assertEqual(len(outputs), 3)
         self.assertIn("Missing receipt.", outputs[1].read_text())
         self.assertIn("No flags", outputs[2].read_text())
+        return outputs
+
+    @unittest.skipUnless(shutil.which("node"), "Node required for Templater fixture")
+    def test_installed_templates_and_safe_cleanup(self) -> None:
+        self.invoke("apply")
+        outputs = self.render()
         self.invoke("check")
         original = outputs[2].read_bytes()
         outputs[2].write_bytes(original + b"my annotation")
@@ -149,3 +185,39 @@ class SetupObsidianTests(unittest.TestCase):
         self.invoke("cleanup")
         self.assertFalse(any(path.exists() for path in outputs))
         self.assertTrue(self.baton.exists())
+
+    @unittest.skipUnless(shutil.which("node"), "Node required for Templater fixture")
+    def test_verification_requires_render_views_and_cleanup_for_current_binding(self) -> None:
+        self.invoke("apply")
+        self.assertIn("not verified", self.invoke("doctor"))
+        handoff, review, clean = self.render()
+        views = [
+            "--open-handoff",
+            str(handoff.relative_to(self.vault)),
+            "--needs-review",
+            str(review.relative_to(self.vault)),
+        ]
+        self.invoke("cleanup", *views, error="check first")
+        self.invoke("check")
+        self.invoke("cleanup", *views[:-1], str(clean.relative_to(self.vault)), error="Base results")
+        self.invoke("doctor", error="pending verification")
+        self.invoke("cleanup", *views)
+        self.assertIn("Live verification passed", self.invoke("doctor"))
+        original = self.config.read_text()
+        self.config.write_text(original.replace('project="test"', 'project="other"'))
+        self.assertIn("not verified", self.invoke("doctor"))
+        self.config.write_text(original)
+        source = self.skill / "bases/Zstack.base"
+        old_base = source.read_bytes()
+        source.write_bytes(old_base + b"\n")
+        self.invoke("apply")
+        self.assertIn("not verified", self.invoke("doctor"))
+        source.write_bytes(old_base)
+        self.invoke("apply")
+        self.invoke("verify")
+        self.invoke("cleanup")
+        self.assertIn("not verified", self.invoke("doctor"))
+        self.render()
+        self.invoke("check")
+        self.invoke("cleanup")
+        self.assertIn("not verified", self.invoke("doctor"))

@@ -55,14 +55,26 @@ def write_json(path: Path, data: object) -> None:
     Path(out.name).replace(path)
 
 
-def binding(config: Path) -> tuple[dict[str, str], Path]:
-    settings = tomllib.loads(config.read_text(encoding="utf-8"))
-    matches = []
-    for item in settings["workspace"]:
-        root = Path(item["root"]).expanduser()
-        require(root.is_absolute(), "Workspace root must be absolute")
-        if Path.cwd().is_relative_to(root.resolve()):
-            matches.append(item)
+def workspace_root(item: dict[str, str]) -> Path:
+    root = Path(item["root"]).expanduser()
+    require(root.is_absolute(), "Workspace root must be absolute")
+    return root.resolve()
+
+
+def binding(config: Path, proposal: Path | None) -> tuple[dict[str, str], Path]:
+    settings = tomllib.loads(config.read_text(encoding="utf-8")) if config.exists() else {}
+    workspaces = settings.get("workspace", [])
+    if proposal:
+        draft = tomllib.loads(proposal.read_text(encoding="utf-8"))
+        require(list(draft) == ["workspace"] and len(draft["workspace"]) == 1, "Propose one [[workspace]]")
+        proposed = draft["workspace"][0]
+        root = workspace_root(proposed)
+        require(Path.cwd().is_relative_to(root), "Proposed root must include this checkout")
+        for existing in workspaces:
+            other = workspace_root(existing)
+            require(not (root.is_relative_to(other) or other.is_relative_to(root)), "Workspace roots overlap")
+        workspaces = [proposed]
+    matches = [item for item in workspaces if Path.cwd().is_relative_to(workspace_root(item))]
     require(len(matches) == 1, "Configure exactly one matching workspace root")
     item = matches[0]
     require(re.fullmatch("[a-f0-9]{16}", item["vault_id"]), "Expected a vault ID")
@@ -164,7 +176,9 @@ def fixtures() -> Iterator[dict[str, Any]]:
         }
 
 
-def prepare(vault: Path, item: dict[str, str], templates: str, folders: dict[str, str], batch: Path) -> None:
+def prepare(
+    vault: Path, item: dict[str, str], templates: str, folders: dict[str, str], batch: Path, signature: str
+) -> None:
     require(not batch.exists(), f"Unfinished verification: {batch}")
     temp = Path(tempfile.gettempdir()).resolve()
     require(not temp.is_relative_to(vault), "Staging must be outside the vault")
@@ -189,7 +203,7 @@ def prepare(vault: Path, item: dict[str, str], templates: str, folders: dict[str
         )
     batch.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with batch.open("x") as stream:
-        json.dump(jobs, stream)
+        json.dump({"staging_root": str(temp), "signature": signature, "jobs": jobs}, stream)
     for job in jobs:
         folder = temp / ("zstack-" + job["id"])
         folder.mkdir(mode=0o700)
@@ -231,22 +245,28 @@ def verify_fixture(job: dict[str, Any], body: str) -> None:
     )
 
 
-def finish(vault: Path, batch: Path, cleanup: bool) -> None:
-    jobs = json.loads(batch.read_bytes())
+def finish(vault: Path, batch: Path, cleanup: bool, views: tuple[str, str] | None = None) -> None:
+    state = json.loads(batch.read_bytes())
+    temp = Path(tempfile.gettempdir()).resolve()
+    require(state["staging_root"] == str(temp), "Restore the original TMPDIR (staging root changed)")
+    jobs = state["jobs"]
+    require(len(jobs) == 3, "Incomplete fixture batch")
+    if views:
+        require(all("sha256" in job for job in jobs), "Run check first")
+        require(views == (jobs[0]["file"], jobs[1]["file"]), "Unexpected Base results")
     pending = []
     for job in jobs:
         key = job["id"]
         require(re.fullmatch("[a-f0-9]{32}", key) and job["root"] == str(vault), "Bad fixture binding")
         path = inside(vault, job["file"])
         require(path.name == "Zstack " + key + ".md", "Bad fixture name")
-        folder = Path(tempfile.gettempdir()) / ("zstack-" + key)
-        request = inside(folder.parent, folder.name + "/request.json")
+        request = inside(temp, "zstack-" + key + "/request.json")
         if request.exists():
             require(
                 json.loads(request.read_bytes()) == {k: v for k, v in job.items() if k != "sha256"}, "Request changed"
             )
             pending.append(request)
-        if not path.exists() and cleanup:
+        if not path.exists() and cleanup and not views:
             continue
         content = path.read_bytes()
         body = content.decode()
@@ -260,13 +280,11 @@ def finish(vault: Path, batch: Path, cleanup: bool) -> None:
         require(job.setdefault("sha256", checksum) == checksum, f"Fixture changed: {path}")
         print(f"rendered: {job['file']}")
     if not cleanup:
-        write_json(batch, jobs)
+        write_json(batch, state)
     for path in pending:
         path.unlink()
         if path.name == "request.json":
             path.parent.rmdir()
-    if cleanup:
-        batch.unlink()
 
 
 def main() -> None:
@@ -276,9 +294,17 @@ def main() -> None:
         "action", nargs="?", default="preview", choices=["preview", "doctor", "apply", "verify", "check", "cleanup"]
     )
     parser.add_argument("--config", type=Path, default=config_home / "zstack/obsidian.toml")
+    parser.add_argument("--proposal", type=Path, help="Preview one unsaved [[workspace]] alongside existing mappings")
+    parser.add_argument("--open-handoff", help="Verified fixture path in Open handoffs")
+    parser.add_argument("--needs-review", help="Verified fixture path in Needs review")
     parser.add_argument("--live-path", help="Exact output of the standalone vault info=path check")
     args = parser.parse_args()
-    item, vault = binding(args.config)
+    require(not args.proposal or args.action == "preview", "--proposal is preview-only")
+    views = None
+    if args.open_handoff is not None or args.needs_review is not None:
+        require(args.action == "cleanup" and args.open_handoff and args.needs_review, "Supply both views on cleanup")
+        views = (args.open_handoff, args.needs_review)
+    item, vault = binding(args.config, args.proposal)
     vault_id = item["vault_id"]
     if args.live_path:
         require(
@@ -291,13 +317,15 @@ def main() -> None:
     require(not receipt_dir.resolve().is_relative_to(vault), "Keep machine settings outside the vault")
     if args.action in ("apply", "verify", "cleanup", "check"):
         require(args.live_path, "Confirm --live-path with the vault-specific CLI before writing")
-    if args.action in ("check", "cleanup"):
+    if args.action == "check" or (args.action == "cleanup" and not views):
         finish(vault, batch, args.action == "cleanup")
+        if args.action == "cleanup":
+            batch.unlink()
         return
-    install(args.action, item, vault, receipt_dir)
+    install(args.action, item, vault, receipt_dir, views)
 
 
-def install(action: str, item: dict[str, str], vault: Path, receipt_dir: Path) -> None:
+def install(action: str, item: dict[str, str], vault: Path, receipt_dir: Path, views: tuple[str, str] | None) -> None:
     batch = receipt_dir / "verification.json"
     templates = prerequisites(vault)
     folders = {"handoff": item.get("handoffs", "Zstack/Handoffs"), "run": item.get("reviews", "Zstack/Run Reviews")}
@@ -316,13 +344,42 @@ def install(action: str, item: dict[str, str], vault: Path, receipt_dir: Path) -
     for name in folders.values():
         if action == "apply":
             inside(vault, name).mkdir(parents=True, exist_ok=True)
-        if action in ("doctor", "verify"):
+        if action in ("doctor", "verify", "cleanup"):
             require(not changed and inside(vault, name).is_dir(), "Run setup-obsidian apply")
+    if action in ("doctor", "verify", "cleanup"):
+        verification(action, item, vault, batch, templates, folders, files, views)
+
+
+def verification(
+    action: str,
+    item: dict[str, str],
+    vault: Path,
+    batch: Path,
+    templates: str,
+    folders: dict[str, str],
+    files: dict[str, bytes],
+    views: tuple[str, str] | None,
+) -> None:
+    root = str(workspace_root(item))
+    receipt = inside(batch.parent, "verified-" + digest(root.encode()) + ".json")
+    hashes = {name: digest(data) for name, data in files.items()}
+    signature = digest(json.dumps([root, str(vault), item, hashes], sort_keys=True).encode())
     if action == "verify":
-        prepare(vault, item, templates, folders, batch)
+        require(not batch.exists(), f"Unfinished verification: {batch}")
+        receipt.unlink(missing_ok=True)
+        prepare(vault, item, templates, folders, batch, signature)
+    elif action == "cleanup":
+        require(json.loads(batch.read_bytes())["signature"] == signature, "Binding or assets changed since verify")
+        finish(vault, batch, True, views)
+        write_json(receipt, {"signature": signature, "verified_at": datetime.now(UTC).isoformat(), "views": views})
+        batch.unlink()
     elif action == "doctor":
         require(not batch.exists(), "Finish the pending verification")
-        print("Local assets match. Check live commands and render evidence separately.")
+        proof = json.loads(receipt.read_bytes()) if receipt.exists() else {}
+        if proof.get("signature") == signature:
+            print(f"Live verification passed at {proof['verified_at']} for this binding and asset set")
+        else:
+            print("Local assets match. Live rendering not verified for this binding and asset set.")
 
 
 if __name__ == "__main__":
