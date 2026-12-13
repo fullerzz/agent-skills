@@ -2,6 +2,7 @@
 
 # ruff: noqa: S603 - Only the fixture CLI, the helper and Node run in temporary directories.
 
+import json
 import os
 import shlex
 import shutil
@@ -176,6 +177,30 @@ class SetupObsidianTests(ObsidianFixture):
         self.env["TMPDIR"] = str(self.root)
         self.invoke("cleanup")
         self.assertFalse(list(self.root.glob("zstack-*")))
+
+    @unittest.skipUnless(shutil.which("node"), "Node required for Templater fixture")
+    def test_cleanup_checked_batch_with_legacy_empty_flags(self) -> None:
+        self.invoke("apply")
+        outputs = self.render()
+        self.invoke("check")
+        state = json.loads(self.batch.read_bytes())
+        state["jobs"][2]["flags"] = ""
+        self.batch.write_text(json.dumps(state))
+        source = self.skill / "templates/request.js"
+        source.write_text(source.read_text() + "\n// upgrade\n")
+        self.invoke("apply")
+        clean = outputs[2]
+        original = clean.read_bytes()
+        clean.write_bytes(original + b"\n")
+        self.invoke("cleanup", error="Preserving edited")
+        self.assertTrue(all(path.exists() for path in outputs))
+        clean.write_bytes(original)
+        self.invoke("cleanup")
+        self.assertFalse(self.batch.exists())
+        self.assertFalse(any(path.exists() for path in outputs))
+        self.invoke("doctor")
+        self.invoke("verify")
+        self.invoke("cleanup")
 
     @unittest.skipUnless(shutil.which("node"), "Node required for Templater fixture")
     def test_installed_templates_and_safe_cleanup(self) -> None:

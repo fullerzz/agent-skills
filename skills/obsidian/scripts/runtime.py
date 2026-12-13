@@ -59,21 +59,26 @@ def result(layout: Layout, name: str, key: str, disposition: str) -> Record:
     return {"id": key, "path": name, "link": "obsidian://open?" + query, "disposition": disposition}
 
 
+def note_identity(layout: Layout, name: str, body: str) -> str:
+    meta = properties(body, edited=True)
+    valid_id(meta["id"])
+    require(meta["project"] == layout.vault.item["project"], "Note belongs to a different project")
+    require(name.startswith(layout.folders[meta["kind"]] + "/"), "Wrong folder for note kind")
+    return meta["id"]
+
+
 def read(layout: Layout, name: str | None, key: str | None) -> Record:
     if key:
         name = locate(layout, key)
     if not name:
         raise ValueError("No matching note")
     body = note_path(layout, name).read_text(encoding="utf-8")
-    meta = properties(body, edited=True)
-    valid_id(meta["id"])
-    require(meta["project"] == layout.vault.item["project"], "Note belongs to a different project")
-    require(name.startswith(layout.folders[meta["kind"]] + "/"), "Wrong folder for note kind")
+    note_id = note_identity(layout, name, body)
     if key is None:
-        require(locate(layout, meta["id"]) == name, "Note ID mismatch")
+        require(locate(layout, note_id) == name, "Note ID mismatch")
     else:
-        require(key == meta["id"], "Note ID mismatch")
-    return {**result(layout, name, meta["id"], "read"), "content": body}
+        require(key == note_id, "Note ID mismatch")
+    return {**result(layout, name, note_id, "read"), "content": body}
 
 
 def fingerprint(data: Record) -> str:
@@ -167,7 +172,9 @@ def verify(layout: Layout, key: str, wait: float) -> Record:
         name = locate(layout, key)
         if not name:
             raise ValueError("Verified note missing. Reconcile the recorded ID")
-        require(digest(note_path(layout, name).read_bytes()) == record["sha256"], "Note edited. Preserve and reconcile")
+        content = note_path(layout, name).read_bytes()
+        require(digest(content) == record["sha256"], "Note edited. Preserve and reconcile")
+        require(note_identity(layout, name, content.decode().replace("\r\n", "\n")) == key, "Note ID mismatch")
         if str(staging_root(layout)) == record["staging_root"]:
             clear_request(layout, key, record)
         return result(layout, name, key, "already-present")

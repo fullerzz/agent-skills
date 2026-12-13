@@ -2,6 +2,8 @@
 
 The installed `scripts/runtime.py` resolves assets from the sibling setup skill. Always use uv and keep the target workspace as cwd. The helper uses the machine-local [workspace binding](../../setup-obsidian/SKILL.md#bind-this-workspace). An explicit root covers its descendants. A linked worktree outside that root needs its own mapping and verification. Never pick by project basename, Git remote or active vault. Optionally set `project_note = "Projects/Example.md"` in that binding before verification.
 
+Setup and readiness check that a configured project note exists. Synthetic setup notes omit the link. A moved snapshot must stay under its kind’s configured folder for both reads and retries.
+
 ## Commands
 
 The helper takes global options before the operation. Use `--config PATH` only for an explicit machine configuration. Successful commands print one JSON object. Treat a nonzero exit as incomplete. Keep command results private.

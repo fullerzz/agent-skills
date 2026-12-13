@@ -37,6 +37,13 @@ def inside(root: Path, name: str) -> Path:
     return path
 
 
+def require_note_link(root: Path, link: str, field: str) -> None:
+    require(
+        isinstance(link, str) and re.fullmatch(r"[\w /-]+\.md", link) and inside(root, link).is_file(),
+        f"Invalid {field}. Use an existing vault-relative Markdown note",
+    )
+
+
 def write_json(path: Path, data: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
@@ -145,6 +152,8 @@ class Layout:
     def inspect(cls, vault: Vault) -> "Layout":
         item = vault.item
         templates = prerequisites(vault.root)
+        if "project_note" in item:
+            require_note_link(vault.root, item["project_note"], "project_note")
         folders = {"handoff": item.get("handoffs", "Zstack/Handoffs"), "run": item.get("reviews", "Zstack/Run Reviews")}
         dashboard = item.get("bases", "Zstack")
         for name in [*folders.values(), dashboard]:

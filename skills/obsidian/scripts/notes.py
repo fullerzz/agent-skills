@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from vault import COMMAND, TEMPLATES, Layout, digest, inside, require, write_json
+from vault import COMMAND, TEMPLATES, Layout, digest, inside, require, require_note_link, write_json
 
 type Record = dict[str, Any]
 
@@ -84,10 +84,8 @@ def make_job(layout: Layout, key: str, fields: Record, *, fixture: bool = False)
     )
     if not fixture and "project_note" in vault.item:
         data["projectNote"] = vault.item["project_note"]
-    for field in ("projectNote", "related"):
-        if field in data:
-            link = data[field]
-            require(re.fullmatch(r"[\w /-]+\.md", link) and inside(vault.root, link).is_file(), "Invalid note link")
+    if "related" in data:
+        require_note_link(vault.root, data["related"], "related")
     return data
 
 
@@ -150,7 +148,10 @@ def verify_render(data: Record, content: bytes) -> str:
     lines = ["# " + literal(data["title"])]
     lines.extend("[[" + data[k][:-3] + "]]" for k in ("projectNote", "related") if k in data)
     for field, heading in SECTIONS[data["kind"]].items():
-        value = data.get(field, "No flags" if field == "flags" else None)
+        value = data.get(field)
+        # Older setup batches stored an empty string. Match Templater's fallback for both forms.
+        if field == "flags" and not value:
+            value = "No flags"
         if value:
             lines.extend(["## " + heading, literal(value)])
     actual = body.split("\n---\n", 1)[1]

@@ -125,6 +125,38 @@ class RuntimeTests(ObsidianFixture):
         moved.write_text(moved.read_text().replace('"', ""))
         self.assertIn("zs_kind: run", self.call("read", "--id", KEY)["content"])
 
+    def test_retry_and_read_reject_move_into_other_kind_folder(self) -> None:
+        self.config.write_text(self.config.read_text().split("handoffs=")[0])
+        self.invoke("apply")
+        self.ready()
+        pending = self.call("create", "--id", KEY, data=RUN)
+        path = self.render_command(pending["command"])
+        self.call("verify", "--id", KEY)
+        moved = path.rename(self.vault / "Zstack/Handoffs" / path.name)
+        for action in ("read", "verify", "create"):
+            self.call(action, "--id", KEY, data=RUN, error="Wrong folder")
+        self.assertTrue(moved.exists())
+        self.assertFalse(path.exists())
+
+    def test_project_note_required_when_configured_but_excluded_from_fixtures(self) -> None:
+        with self.config.open("a") as config:
+            config.write('project_note="Project A.md"\n')
+        project = self.vault / "Project A.md"
+        project.write_text("Project A")
+        outputs = self.render()
+        for path in outputs:
+            self.assertNotIn("[[Project A]]", path.read_text())
+        self.invoke("cleanup")
+        self.ready()
+        self.call("ready")
+        project.unlink()
+        self.call("ready", error="project_note")
+        for action in ("preview", "apply", "doctor", "verify"):
+            self.invoke(action, error="project_note")
+        self.assertFalse(self.batch.exists())
+        project.symlink_to(self.config)
+        self.call("ready", error="symlink")
+
     def test_structure_links_and_inert_text(self) -> None:
         with self.config.open("a") as config:
             config.write('project_note="Project A.md"\n')
