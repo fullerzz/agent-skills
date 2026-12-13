@@ -11,11 +11,12 @@ import re
 import sys
 import tempfile
 import time
+from collections.abc import Callable
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode
 
 from notes import Record, make_job, properties, request_path, stage, staging_root, valid_id, validate, verify_render
-from vault import Layout, Vault, default_config, digest, inside, require, write_json
+from vault import Layout, Vault, default_config, digest, inside, require, require_note_link, write_json
 
 MAX_NOTE = 2 * 1024 * 1024
 MAX_ENTRIES = 10000
@@ -54,9 +55,13 @@ def locate(layout: Layout, key: str) -> str | None:
     return next(iter(hits), None)
 
 
-def result(layout: Layout, name: str, key: str, disposition: str) -> Record:
+def note_link(layout: Layout, name: str) -> str:
     query = urlencode({"vault": layout.vault.id, "file": name}, safe="/").replace("+", "%20")
-    return {"id": key, "path": name, "link": "obsidian://open?" + query, "disposition": disposition}
+    return "obsidian://open?" + query
+
+
+def result(layout: Layout, name: str, key: str, disposition: str) -> Record:
+    return {"id": key, "path": name, "link": note_link(layout, name), "disposition": disposition}
 
 
 def note_identity(layout: Layout, name: str, body: str) -> str:
@@ -79,6 +84,23 @@ def read(layout: Layout, name: str | None, key: str | None) -> Record:
     else:
         require(key == note_id, "Note ID mismatch")
     return {**result(layout, name, note_id, "read"), "content": body}
+
+
+def read_link(layout: Layout, link: str) -> Record:
+    """Accept only the exact open link returned for this vault. Never launch a URI."""
+    name = unquote(link.partition("&file=")[2], errors="strict")
+    require(name and note_link(layout, name) == link, "Invalid link or different vault")
+    note = read(layout, name, None)
+    suffix = re.search(r" ([0-9a-f]{32})\.md$", name)
+    require(not suffix or suffix[1] == note["id"], "Link ID mismatch")
+    return note
+
+
+def review_path(layout: Layout, key: str) -> str:
+    review = read(layout, None, key)
+    require(properties(review["content"], edited=True)["kind"] == "run", "Expected a run review")
+    require_note_link(layout.vault.root, review["path"], "review link")
+    return review["path"]
 
 
 def fingerprint(data: Record) -> str:
@@ -115,6 +137,8 @@ def create(layout: Layout, key: str, fields: Record) -> Record:
     data = make_job(layout, key, fields)
     if "related" in fields:
         read(layout, fields["related"], None)
+    if "review_id" in fields:
+        data["related"] = review_path(layout, fields["review_id"])
     temp = staging_root(layout)
     require(not request_path(temp, key).parent.exists(), "Request ID already in use")
     record = {
@@ -195,9 +219,19 @@ def verify(layout: Layout, key: str, wait: float) -> Record:
                 raise ValueError("Render incomplete. Recheck this ID with verify before any retry") from None
             time.sleep(0.15)
     require(locate(layout, key) == name, "Unexpected render destination")
+    if "review_id" in data:
+        require(review_path(layout, data["review_id"]) == data["related"], "Review moved during render")
     write_json(op, {**record, "sha256": checksum})
     clear_request(layout, key, record)
     return result(layout, name, key, "created")
+
+
+def snapshot_input() -> Record:
+    raw = sys.stdin.buffer.read(65537)
+    require(len(raw) <= 65536, "Supply at most 64 KiB of JSON on stdin")
+    fields = json.loads(raw)
+    require(isinstance(fields, dict), "Expected a JSON object")
+    return fields
 
 
 def main() -> None:
@@ -214,6 +248,7 @@ def main() -> None:
     lookup = actions.add_parser("read").add_mutually_exclusive_group(required=True)
     lookup.add_argument("--id")
     lookup.add_argument("--path")
+    lookup.add_argument("--link")
 
     args = parser.parse_args()
     vault = Vault.resolve(args.config, args.live_path)
@@ -225,24 +260,26 @@ def main() -> None:
     else:
         require(args.live_path, "Supply --live-path from the standalone CLI")
         if args.action == "create":
-            raw = sys.stdin.buffer.read(65537)
-            require(len(raw) <= 65536, "Supply at most 64 KiB of JSON on stdin")
-            response = create(layout, args.id, json.loads(raw))
+            response = create(layout, args.id, snapshot_input())
         elif args.action == "verify":
             response = verify(layout, args.id, args.wait)
         elif args.action == "abandon":
             response = abandon(layout, args.id)
         else:
-            response = read(layout, args.path, args.id)
+            response = read_link(layout, args.link) if args.link else read(layout, args.path, args.id)
     print(json.dumps(response, ensure_ascii=False))
 
 
-if __name__ == "__main__":
+def run_cli(entrypoint: Callable[[], None]) -> None:
     try:
-        main()
+        entrypoint()
     except json.JSONDecodeError:
         sys.exit("Incomplete: invalid JSON input, receipt or note properties. Inspect the source privately")
     except (OSError, KeyError, TypeError, AttributeError, UnicodeError, RecursionError):
         sys.exit("Incomplete: check configuration, operation ID and file access before retrying")
     except ValueError as error:
         sys.exit(f"Incomplete: {error}")
+
+
+if __name__ == "__main__":
+    run_cli(main)

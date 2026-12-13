@@ -17,8 +17,16 @@ SECTIONS = {
     "handoff": {
         "next": "First action",
         "goal": "Goal",
+        "landing": "Landing restrictions",
         "decisions": "Decisions and constraints",
+        "repository": "Repository",
+        "base": "Base",
+        "pushed": "Push state",
+        "pr": "Pull request and checks",
+        "dirty": "Tracked and untracked work",
         "evidence": "Evidence and local state",
+        "source": "Source and coverage",
+        "review_id": "Run review ID",
         "blockers": "Blockers",
         "authority": "Authority to recheck",
     },
@@ -59,6 +67,9 @@ def validate(fields: Record) -> None:
     require(fields["title"].isprintable() and len(fields["title"]) <= 160, "Invalid title")
     if kind == "run":
         require(fields["attention"] == ("flags" in fields), "Supply flags exactly when attention is true")
+    elif "review_id" in fields:
+        valid_id(fields["review_id"])
+        require("related" not in fields, "Use the review ID alone")
 
 
 def make_job(layout: Layout, key: str, fields: Record, *, fixture: bool = False) -> Record:

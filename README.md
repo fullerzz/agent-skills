@@ -11,7 +11,7 @@ Shared instructions live in `skills/`. Workflows use native host agents by defau
 
 ## Install
 
-Complete setup requires Obsidian Desktop, its CLI, Templater and Bases. After installing your host, run [setup-obsidian](docs/guide/01-setup.md#obsidian) in the target workspace. Use [zstack:obsidian](docs/reference/workflow-skills.md#obsidian) for verified note operations. The integration is under development. Baton and Show Me Your Work still use their existing workflows.
+Complete setup requires Obsidian Desktop, its CLI, Templater and Bases. After installing your host, run [setup-obsidian](docs/guide/01-setup.md#obsidian) in the target workspace. Use [zstack:obsidian](docs/reference/workflow-skills.md#obsidian) for verified note operations. [Baton](docs/reference/workflow-skills.md#baton) passes a verified handoff and catches it by link or ID. Show Me Your Work still uses its local trail.
 
 Codex can load this checkout as a native plugin: shared skills plus one trusted `SessionStart` hook. See [Codex plugin setup](docs/hosts/codex.md#native-plugin) for installation, migration from linked skills, and hook trust. `how`, `why`, and `python-best-practices` permit automatic selection in Codex. An explicit request to open or update a PR or MR also selects the [pr skill](docs/reference/workflow-skills.md#pr).
 

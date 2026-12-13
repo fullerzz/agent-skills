@@ -266,11 +266,11 @@ Runs the autonomous queue's owners and verification, then stops when each item i
 Resume from a named handoff or prior session.
 
 ```text
-Codex: $z-mode Resume from .agent-work/import-fix/handoff.md.
-Claude Code: /z-mode Resume from .agent-work/import-fix/handoff.md.
+Codex: $z-mode Inspect the Baton handoff at <link or ID> read-only.
+Claude Code: /z-mode Inspect the Baton handoff at <link or ID> read-only.
 ```
 
-Read only named session evidence, reconstruct goal and state, refresh live Git/PR facts and load-bearing claims, then route remaining work. Return inherited versus refreshed proof and exact resume action.
+Use [Baton catch](workflow-skills.md#baton) for an exact handoff. Reconcile any private record, refresh Git, PR and CI, verify claims and check original grants against later restrictions. Return inherited and refreshed evidence and the first action. Read-only pickup leaves status unchanged.
 
 **Prerequisites and limits:** Needs the named handoff or supported scoped history access; inherited summaries are not live evidence and authority does not expand.
 
@@ -285,9 +285,9 @@ Codex: $z-mode Pause now and save a concrete resume note for the import fix.
 Claude Code: /z-mode Pause now and save a concrete resume note for the import fix.
 ```
 
-Stop at an atomic boundary, drain children, preserve all files, and write goal, active mode, authority, heads, dirty state, checks, decisions, blockers, and the first resume action. Return note and on-disk state.
+Stop at an atomic boundary and drain children even if Obsidian is unavailable. Keep private workspace and worker state in the local record. Pass one verified [Baton handoff](workflow-skills.md#baton) with the same ID throughout. Return the link or incomplete step, local record path and first action.
 
-**Prerequisites and limits:** No side-effect commit, push, or discard. Default note lives under `.agent-work/<slug>`; verify it survives teardown and refresh live state on resume.
+**Prerequisites and limits:** No side-effect commit, push, or discard. The private record lives under `.agent-work/<slug>`; verify it survives teardown and refresh live state on resume.
 
 [Supporting playbook](https://github.com/fullerzz/agent-skills/blob/main/skills/z-mode/playbooks/pause-safely.md).
 
