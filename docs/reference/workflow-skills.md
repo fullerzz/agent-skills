@@ -6,6 +6,19 @@ Codex permits automatic selection for the read-only `how` and `why` skills and f
 
 Delegated workflows use native host agents by default, or [Herdr execution](#herdr-workflow) when selected explicitly or automatically by z-mode in a verified live hc terminal. Native agents inherit model configuration; Herdr-launched CLIs use their own settings. Both retain bounded concurrency and isolated write ownership. Independent runs are not proof of provider diversity. Reports disclose unavailable agents and incomplete coverage. A workflow request does not independently authorize commits, publication, messages, or tracker writes.
 
+## Set up Obsidian {#setup-obsidian}
+
+Use [setup-obsidian](../../skills/setup-obsidian/SKILL.md) explicitly in a target workspace after host installation. Preview the vault mapping and changes before applying them. Run doctor to diagnose missing dependencies or conflicting assets. Verify renders two note types and checks the Open handoffs and Needs review views with synthetic data.
+
+| Host | Example invocation |
+| --- | --- |
+| Codex | `$setup-obsidian doctor` |
+| Claude Code | `/setup-obsidian doctor` |
+
+### Expected result
+
+Separate results for installed software, configured resources and the live render. See the [setup guide](../guide/01-setup.md#obsidian) for prerequisites.
+
 ## Herdr workflow {#herdr-workflow}
 
 `herdr-workflow` is a compatibility entrypoint for the installed **herdr-zstack:hc-workflow** companion. Zstack owns session selection and the normal playbook's scope, authority and acceptance. Herdr-zstack owns native hc preflight, launch, collection, pause, pickup and cleanup; use its [installation guide](https://github.com/fullerzz/herdr-zstack/blob/main/docs/installation.md), [skill](https://github.com/fullerzz/herdr-zstack/blob/main/skills/hc-workflow/SKILL.md) and [operations](https://github.com/fullerzz/herdr-zstack/blob/main/skills/hc-workflow/references/operations.md).

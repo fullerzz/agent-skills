@@ -1,5 +1,7 @@
 # Codex setup
 
+After host installation, invoke `zstack:setup-obsidian` in the target workspace to complete [required Obsidian setup](../guide/01-setup.md#obsidian). Plugin discovery alone does not configure a vault.
+
 ## Native plugin
 
 The staged Codex package contains `.codex-plugin/plugin.json`, shared `skills/`, `hooks/`, `agents/`, and the license. Bundled agent files require the manual installation below; plugin installation does not register them. The package needs uv for the hook and optional Python helpers. Installation does not install uv or grant hook trust.

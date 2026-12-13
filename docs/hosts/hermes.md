@@ -1,5 +1,7 @@
 # Hermes Agent setup
 
+After host installation, invoke `zstack:setup-obsidian` in the target workspace to complete [required Obsidian setup](../guide/01-setup.md#obsidian). Plugin discovery alone does not configure a vault.
+
 ## Native plugin
 
 The repository root is a native Hermes directory plugin: `plugin.yaml` identifies zstack and `__init__.py` registers every shared `skills/*/SKILL.md` through `ctx.register_skill`, plus native session hooks through `ctx.register_hook`. Resources stay beside their skills, including z-mode playbooks, references, and executable helpers. No build step or additional Python dependencies are needed to load the plugin. Mode controls and helpers require uv on the execution host.
