@@ -40,8 +40,7 @@ HANDOFF = {
 }
 
 
-@unittest.skipUnless(shutil.which("node"), "Node required for Templater fixture")
-class RuntimeTests(ObsidianFixture):
+class RuntimeFixture(ObsidianFixture):
     def setUp(self) -> None:
         super().setUp()
         self.runtime = self.skill.parent / "obsidian/scripts/runtime.py"
@@ -58,11 +57,18 @@ class RuntimeTests(ObsidianFixture):
             str(review.relative_to(self.vault)),
         )
 
-    def call(self, *args: str, data: dict | None = None, live: Path | None = None, error: str = "") -> dict[str, Any]:
+    def call(
+        self,
+        *args: str,
+        data: dict | None = None,
+        live: Path | None = None,
+        error: str = "",
+        script: Path | None = None,
+    ) -> dict[str, Any]:
         result = subprocess.run(
             [
                 sys.executable,
-                str(self.runtime),
+                str(script or self.runtime),
                 "--config",
                 str(self.config),
                 "--live-path",
@@ -85,6 +91,9 @@ class RuntimeTests(ObsidianFixture):
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
+
+@unittest.skipUnless(shutil.which("node"), "Node required for Templater fixture")
+class RuntimeTests(RuntimeFixture):
     def test_verified_binding_and_asset_drift(self) -> None:
         self.call("ready", error="setup-obsidian verify")
         self.ready()
