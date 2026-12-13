@@ -75,6 +75,21 @@ test('Pages builds keep navigation, assets, and notices under the repository sub
     env: { ...process.env, DOCS_BASE: base },
   });
   const dist = new URL('docs/.vitepress/dist/', root);
+  const rendered = name => readFileSync(new URL(`${name}.html`, dist), 'utf8');
+  for (const [page, anchor, callers] of [
+    ['validation', 'obsidian-mvp', ['hosts/codex', 'hosts/claude-code', 'hosts/hermes', 'guide/04-long-work']],
+    ['guide/01-setup', 'obsidian-recovery', ['guide/04-long-work', 'reference/workflow-skills']],
+    ['guide/01-setup', 'obsidian-removal', ['reference/workflow-skills']],
+    ['guide/04-long-work', 'continue-in-another-host', ['index']],
+  ]) {
+    assert.ok(rendered(page).includes(`id="${anchor}"`), `Missing ${page}#${anchor}`);
+    for (const caller of callers) {
+      const from = new URL(`${base}${caller}`, 'https://docs.example');
+      const links = [...rendered(caller).matchAll(/href="([^"]+)"/g)].map(([, href]) => new URL(href, from).href);
+      const target = new URL(`${base}${page}#${anchor}`, from);
+      assert.ok(links.includes(target.href), `${caller} must link to ${target.href}`);
+    }
+  }
   for (const file of readdirSync(dist, { recursive: true }).filter(file => file.endsWith('.html'))) {
     const html = readFileSync(new URL(file, dist), 'utf8');
     for (const [, url] of html.matchAll(/(?:href|src)="(\/[^\"]*)"/g)) {

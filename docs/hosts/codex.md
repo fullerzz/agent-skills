@@ -1,6 +1,6 @@
 # Codex setup
 
-After host installation, invoke `zstack:setup-obsidian` in the target workspace to complete [required Obsidian setup](../guide/01-setup.md#obsidian). Plugin discovery alone does not configure a vault.
+After host installation, invoke `zstack:setup-obsidian` in the target workspace to complete [required Obsidian setup](../guide/01-setup.md#obsidian). After a plugin update, check that the skill picker offers `zstack:setup-obsidian`, `zstack:obsidian`, `zstack:show-me-your-work` and `zstack:baton` from the refreshed package. See [cross-host verification](../validation.md#obsidian-mvp).
 
 ## Native plugin
 
