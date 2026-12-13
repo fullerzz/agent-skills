@@ -2,6 +2,7 @@
 
 # ruff: noqa: S603 - Only the fixture CLI, the helper and Node run in temporary directories.
 
+import json
 import os
 import shlex
 import shutil
@@ -18,13 +19,16 @@ const fs = require("node:fs");
 const [template, file, vault] = process.argv.slice(1);
 const source = fs.readFileSync(template, "utf8").trim();
 const target_file = {path: file, basename: require("path").basename(file, ".md")};
-const tp = {config:{target_file}, app:{appId:vault, vault:{adapter:{getBasePath:()=>process.cwd()}}}};
+const tp = {config:{target_file}, app:{appId:vault, vault:{
+    adapter:{getBasePath:()=>process.cwd()},
+    getAbstractFileByPath:name=>fs.existsSync(name)?{extension:"md"}:null
+}}};
 const execute = new Function("tp","require","let tR='';\\n"+source.slice(3,-2)+"\\nreturn tR;");
 fs.writeFileSync(file,execute(tp,require),{flag:"wx"});
 """
 
 
-class SetupObsidianTests(unittest.TestCase):
+class ObsidianFixture(unittest.TestCase):
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -51,7 +55,8 @@ class SetupObsidianTests(unittest.TestCase):
         self.cli.write_text("#!/bin/sh\necho 'Error: Vault not found'\n")
         self.cli.chmod(0o700)
         self.env = {**os.environ, "PATH": str(self.root), "TMPDIR": str(self.root)}
-        self.skill = self.root / "skill"
+        self.skill = self.root / "skills/setup-obsidian"
+        shutil.copytree(SKILL.parent / "obsidian", self.root / "skills/obsidian")
         shutil.copytree(SKILL, self.skill)
         self.batch = self.root / f"obsidian-{VAULT_ID}/verification.json"
 
@@ -67,6 +72,26 @@ class SetupObsidianTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
 
+    def render(self) -> list[Path]:
+        commands = self.invoke("verify").splitlines()
+        outputs = [self.render_command(line) for line in commands if line.startswith("obsidian ")]
+        self.assertEqual(len(outputs), 3)
+        self.assertIn("Missing receipt.", outputs[1].read_text())
+        self.assertIn("No flags", outputs[2].read_text())
+        return outputs
+
+    def render_command(self, line: str) -> Path:
+        _, vault, command, template, output = shlex.split(line)
+        self.assertEqual((vault, command), ("vault=" + VAULT_ID, "templater:create-from-template"))
+        name = output.removeprefix("file=")
+        args = [shutil.which("node"), "-e", RENDER, template.removeprefix("template="), name]
+        bad = subprocess.run([*args, "wrong"], cwd=self.vault, env=self.env, capture_output=True, check=False)
+        self.assertIn(b"Invalid or expired", bad.stderr)
+        subprocess.run([*args, VAULT_ID], cwd=self.vault, env=self.env, check=True)
+        return self.vault / name
+
+
+class SetupObsidianTests(ObsidianFixture):
     def test_preview_new_binding_with_and_without_existing_config(self) -> None:
         proposal = self.project / "draft.toml"
         self.config.rename(proposal)
@@ -153,24 +178,29 @@ class SetupObsidianTests(unittest.TestCase):
         self.invoke("cleanup")
         self.assertFalse(list(self.root.glob("zstack-*")))
 
-    def render(self) -> list[Path]:
-        commands = self.invoke("verify").splitlines()
-        outputs = []
-        for line in commands:
-            if not line.startswith("obsidian "):
-                continue
-            _, vault, command, template, output = shlex.split(line)
-            self.assertEqual((vault, command), ("vault=" + VAULT_ID, "templater:create-from-template"))
-            name = output.removeprefix("file=")
-            args = [shutil.which("node"), "-e", RENDER, template.removeprefix("template="), name]
-            bad = subprocess.run([*args, "wrong"], cwd=self.vault, env=self.env, capture_output=True, check=False)
-            self.assertIn(b"Invalid or expired", bad.stderr)
-            subprocess.run([*args, VAULT_ID], cwd=self.vault, env=self.env, check=True)
-            outputs.append(self.vault / name)
-        self.assertEqual(len(outputs), 3)
-        self.assertIn("Missing receipt.", outputs[1].read_text())
-        self.assertIn("No flags", outputs[2].read_text())
-        return outputs
+    @unittest.skipUnless(shutil.which("node"), "Node required for Templater fixture")
+    def test_cleanup_checked_batch_with_legacy_empty_flags(self) -> None:
+        self.invoke("apply")
+        outputs = self.render()
+        self.invoke("check")
+        state = json.loads(self.batch.read_bytes())
+        state["jobs"][2]["flags"] = ""
+        self.batch.write_text(json.dumps(state))
+        source = self.skill / "templates/request.js"
+        source.write_text(source.read_text() + "\n// upgrade\n")
+        self.invoke("apply")
+        clean = outputs[2]
+        original = clean.read_bytes()
+        clean.write_bytes(original + b"\n")
+        self.invoke("cleanup", error="Preserving edited")
+        self.assertTrue(all(path.exists() for path in outputs))
+        clean.write_bytes(original)
+        self.invoke("cleanup")
+        self.assertFalse(self.batch.exists())
+        self.assertFalse(any(path.exists() for path in outputs))
+        self.invoke("doctor")
+        self.invoke("verify")
+        self.invoke("cleanup")
 
     @unittest.skipUnless(shutil.which("node"), "Node required for Templater fixture")
     def test_installed_templates_and_safe_cleanup(self) -> None:

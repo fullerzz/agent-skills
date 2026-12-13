@@ -19,7 +19,9 @@ After installing the host, open the selected vault in Obsidian Desktop. Enable t
 
 Invoke [setup-obsidian](../../skills/setup-obsidian/SKILL.md) in the project checkout. Preview an unsaved binding with `preview --proposal` before installing it. Use `apply` to install the approved binding and assets, `doctor` to check for drift, then `verify` to render three disposable notes. Check both Base views and record the observed fixture paths at cleanup. Doctor can then report the verification date for the current binding and assets. Abandoning verification with plain cleanup leaves setup incomplete.
 
-Each machine keeps its own workspace mappings in `~/.config/zstack/obsidian.toml` or the equivalent under XDG_CONFIG_HOME. Reapply to repair missing assets or update unmodified managed copies. Keep edited templates until you resolve the differences. Installation never moves existing notes or enables plugins. Only the setup verification uses these templates at this stage.
+Each machine keeps its own workspace mappings in `~/.config/zstack/obsidian.toml` or the equivalent under XDG_CONFIG_HOME. Reapply to repair missing assets or update unmodified managed copies. Keep edited templates until you resolve the differences. Installation never moves existing notes or enables plugins.
+
+After upgrading from the initial setup release, apply the updated templates and verify them again. Z-mode checks readiness at the start of work. For a direct operation, select [zstack:obsidian](../reference/workflow-skills.md#obsidian) to distinguish the shared skill from other Obsidian plugins. It can create requested snapshots and read an exact ID or path. No session hook reads or creates notes.
 
 ## Install
 
