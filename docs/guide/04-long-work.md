@@ -10,6 +10,16 @@ Native background or scheduling features can be used when verified and requested
 
 A program that outlives any single agent, such as a multi-day migration across many PRs and workers, goes to [figure-it-out](../../skills/figure-it-out/SKILL.md). It designs a scoped workflow for that program. The workflow uses native execution by default or [Herdr when selected explicitly or automatically by z-mode in a verified live hc terminal](herdr.md). [show-me-your-work](../../skills/show-me-your-work/SKILL.md) keeps an append-only TSV trail.
 
+## Review a run in Obsidian
+
+Complete [setup-obsidian](../reference/workflow-skills.md#setup-obsidian) first. For older templates, [settle pending requests](../../skills/setup-obsidian/SKILL.md#apply) with the previous runtime, then apply and verify the upgrade.
+
+Ask [Show Me Your Work](../reference/workflow-skills.md#show-me-your-work) to keep the decision trail and save the audited run review in the selected vault. The TSV remains the append-only source. The review opens with Attention, who reviewed the trail, whether the transcript was available, the outcome and the next action. Follow the numbered decisions back to the local log for the evidence and the reasons behind reversals.
+
+The coordinator returns a verified link and ID, then ends the chat reply with Attention. An unchanged retry reuses the note. Later findings or decisions produce a linked successor. Baton can link the verified review by ID. A pause before audit completion references the local trail and marks the review pending. Local logging alone grants no vault write.
+
+Needs review lists each snapshot with unresolved flags at the time of its audit. A clean follow-up leaves the earlier flagged note in that view. Check its backlinks for a later review.
+
 ## Earn trust before unattended work
 
 Before leaving a repeated workflow running:
