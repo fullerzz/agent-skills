@@ -75,12 +75,12 @@ def result(layout: Layout, name: str, key: str, disposition: str) -> Record:
     return {"id": key, "path": name, "link": note_link(layout, name), "disposition": disposition}
 
 
-def note_identity(layout: Layout, name: str, body: str) -> str:
+def note_identity(layout: Layout, name: str, body: str) -> Record:
     meta = properties(body, edited=True)
     valid_id(meta["id"])
     require(meta["project"] == layout.vault.item["project"], "Note belongs to a different project")
     require(name.startswith(layout.folders[meta["kind"]] + "/"), "Wrong folder for note kind")
-    return meta["id"]
+    return meta
 
 
 def local_verification(layout: Layout, key: str, content: bytes) -> str:
@@ -100,7 +100,7 @@ def read(layout: Layout, name: str | None, key: str | None) -> Record:
         raise ValueError("No matching note")
     content = note_path(layout, name).read_bytes()
     body = content.decode().replace("\r\n", "\n")
-    note_id = note_identity(layout, name, body)
+    note_id = note_identity(layout, name, body)["id"]
     if key is None:
         require(locate(layout, note_id) == name, "Note ID mismatch")
     else:
@@ -122,10 +122,12 @@ def read_link(layout: Layout, link: str) -> Record:
     return note
 
 
-def review_path(layout: Layout, key: str) -> str:
+def review_path(layout: Layout, key: str, *, linking_kind: str) -> str:
     review = read(layout, None, key)
     require(properties(review["content"], edited=True)["kind"] == "run", "Expected a run review")
     require(review["verification"] != "unfinished", "Unverified local review. Reconcile the ID before linking")
+    if linking_kind == "run":
+        require(review["verification"] == "verified", "Predecessor edited or missing local receipt. Reconcile first")
     check_sections(review["content"], "run", {"flags"})
     require_note_link(layout.vault.root, review["path"], "review link")
     return review["path"]
@@ -166,7 +168,7 @@ def create(layout: Layout, key: str, fields: Record) -> Record:
     if "related" in fields:
         read(layout, fields["related"], None)
     if "review_id" in fields:
-        data["related"] = review_path(layout, fields["review_id"])
+        data["related"] = review_path(layout, fields["review_id"], linking_kind=fields["kind"])
     temp = staging_root(layout)
     require(not request_path(temp, key).parent.exists(), "Request ID already in use")
     record = {
@@ -215,9 +217,10 @@ def abandon(layout: Layout, key: str) -> Record:
     return {"id": key, "disposition": "abandoned"}
 
 
-def check_review_link(layout: Layout, record: Record) -> None:
+def check_review_link(layout: Layout, record: Record, kind: str) -> None:
     if "review_id" in record:
-        require(review_path(layout, record["review_id"]) == record["related"], "Review moved. Reconcile the link")
+        linked = review_path(layout, record["review_id"], linking_kind=kind)
+        require(linked == record["related"], "Review moved. Reconcile the link")
 
 
 def verify(layout: Layout, key: str, wait: float) -> Record:
@@ -231,8 +234,9 @@ def verify(layout: Layout, key: str, wait: float) -> Record:
             raise ValueError("Verified note missing. Reconcile the recorded ID")
         content = note_path(layout, name).read_bytes()
         require(digest(content) == record["sha256"], "Note edited. Preserve and reconcile")
-        require(note_identity(layout, name, content.decode().replace("\r\n", "\n")) == key, "Note ID mismatch")
-        check_review_link(layout, record)
+        meta = note_identity(layout, name, content.decode().replace("\r\n", "\n"))
+        require(meta["id"] == key, "Note ID mismatch")
+        check_review_link(layout, record, meta["kind"])
         if str(staging_root(layout)) == record["staging_root"]:
             clear_request(layout, key, record)
         return result(layout, name, key, "already-present")
@@ -253,7 +257,7 @@ def verify(layout: Layout, key: str, wait: float) -> Record:
                 raise ValueError("Render incomplete. Recheck this ID with verify before any retry") from None
             time.sleep(0.15)
     require(locate(layout, key) == name, "Unexpected render destination")
-    check_review_link(layout, data)
+    check_review_link(layout, data, data["kind"])
     if "review_id" in data:
         record.update(review_id=data["review_id"], related=data["related"])
     write_json(op, {**record, "sha256": checksum})

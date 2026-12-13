@@ -90,8 +90,10 @@ def fixtures() -> Iterator[dict[str, Any]]:
             **({"flags": "Missing receipt."} if flagged else {}),
             "coverage": "Synthetic review.",
             "outcome": "Fixture complete.",
-            "decisions": "Keep the baseline.",
-            "evidence": "Fixture row 2.",
+            "next": "Check the missing receipt." if flagged else "None.",
+            "decisions": "Row 2. Keep the baseline because the probe passed.",
+            "evidence": "Row 2. Local fixture.",
+            "trail": "Synthetic log, row 2.",
         }
 
 

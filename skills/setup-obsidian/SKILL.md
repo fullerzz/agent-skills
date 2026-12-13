@@ -55,4 +55,4 @@ Reapply to repair missing resources. Only upgrade assets matching a local owners
 
 On interruption or a failed view check, wait for outstanding writes to settle and inspect the batch. Run `uv run "$SETUP" cleanup --live-path "<path>"` without view arguments to abandon the attempt without recording success. Restore the original temporary directory if it changed. Cleanup preserves unknown or changed content. Reconcile conflicts before retrying. Never delete unrelated notes.
 
-Report the selected project, asset changes, actual results, any residual fixtures and the next repair. This setup proof uses synthetic data only. Reapply and verify the upgraded Baton template before passing a handoff.
+Report the selected project, asset changes, actual results, any residual fixtures and the next repair. This setup proof uses synthetic data only. Reapply and verify the current Baton and Run Review templates before using either workflow.

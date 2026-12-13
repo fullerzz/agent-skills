@@ -34,13 +34,16 @@ SECTIONS = {
         "flags": "Attention",
         "coverage": "Review coverage",
         "outcome": "Outcome",
+        "next": "Next action",
         "decisions": "Decisions",
         "reversals": "Reversals",
         "evidence": "Evidence",
-        "next": "Next action",
+        "trail": "Audited trail",
+        "review_id": "Supersedes review",
     },
 }
 REQUIRED = {"handoff": {"goal", "next", "authority"}, "run": {"coverage", "outcome"}}
+TRAIL_LISTS = {"flags", "decisions", "reversals", "evidence"}
 STATUSES = {"handoff": {"open", "blocked", "resumed", "superseded"}, "run": {"complete", "paused", "blocked", "failed"}}
 PROPERTIES = ("kind", "id", "project", "created", "status", "branch", "head", "attention")
 
@@ -67,7 +70,10 @@ def validate(fields: Record) -> None:
     require(fields["title"].isprintable() and len(fields["title"]) <= 160, "Invalid title")
     if kind == "run":
         require(fields["attention"] == ("flags" in fields), "Supply flags exactly when attention is true")
-    elif "review_id" in fields:
+        if "trail" in fields:
+            for field in TRAIL_LISTS.intersection(fields):
+                require(all(item.strip() for item in fields[field].split("\n")), f"Blank list item in {field}")
+    if "review_id" in fields:
         valid_id(fields["review_id"])
         require("related" not in fields, "Use the review ID alone")
 
@@ -175,7 +181,11 @@ def verify_render(data: Record, content: bytes) -> str:
         if field == "flags" and not value:
             value = "No flags"
         if value:
-            lines.extend(["## " + heading, literal(value)])
+            lines.append("## " + heading)
+            if "trail" in data and field in TRAIL_LISTS:
+                lines.extend("- " + literal(item) for item in value.split("\n"))
+            else:
+                lines.append(literal(value))
     actual = body.split("\n---\n", 1)[1]
     require(
         [line for line in actual.split("\n") if line] == lines,

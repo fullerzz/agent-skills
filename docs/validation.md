@@ -4,6 +4,12 @@ outline: [2, 3]
 
 # Validation
 
+## Show Me Your Work — 2026-12-13
+
+On macOS, an isolated Obsidian Desktop 1.15.1 profile with Templater 2.27.0 exercised phase 4 based on `f49877e`. Setup verified the three synthetic renders and both Base views. The real logger recorded two interleaved runs in a temporary repository. Reading view showed the first run's two stretches, a reversal and a missing trace. The other run's decision stayed out. Needs review listed the flagged note once and an identical retry reused its ID.
+
+After a correction, preparation rejected the old fingerprint. The refreshed audit produced a verified review with No flags. Obsidian resolved its predecessor link and a Baton link to the new review. Needs review retained only the earlier flagged snapshot. This exercise used a synthetic parent-only digest. Live transcript access, independent agent review and cross-host pickup remain unverified.
+
 ## Baton handoff — 2026-12-13
 
 On macOS, a disposable Obsidian Desktop 1.15.1 profile with Templater 2.27.0 ran the phase 3 changes based on `e22e8d0`. Setup checked three synthetic renders, both Base views and the handoff and flagged review in Reading view. The standalone `templater:create-from-template` command produced a handoff with links to an existing project note and run review. Obsidian resolved both links. An identical retry returned the existing note. Open handoffs listed it once.
