@@ -8,7 +8,10 @@ import shutil
 import tempfile
 import tomllib
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
+
+from project import current_project
 
 SKILL = Path(__file__).resolve().parents[2] / "setup-obsidian"
 COMMAND = "templater:create-from-template"
@@ -51,33 +54,19 @@ def write_json(path: Path, data: object) -> None:
     Path(out.name).replace(path)
 
 
-def workspace_root(item: dict[str, str]) -> Path:
-    root = Path(item["root"]).expanduser()
-    require(root.is_absolute(), "Workspace root must be absolute")
-    return root.resolve()
-
-
-def binding(config: Path, proposal: Path | None = None) -> tuple[dict[str, str], Path]:
+def binding(config: Path) -> tuple[dict[str, str], dict[str, str]]:
     settings = tomllib.loads(config.read_text(encoding="utf-8")) if config.exists() else {}
-    workspaces = settings.get("workspace", [])
-    if proposal:
-        draft = tomllib.loads(proposal.read_text(encoding="utf-8"))
-        require(list(draft) == ["workspace"] and len(draft["workspace"]) == 1, "Propose one [[workspace]]")
-        proposed = draft["workspace"][0]
-        root = workspace_root(proposed)
-        require(Path.cwd().is_relative_to(root), "Proposed root must include this checkout")
-        for existing in workspaces:
-            other = workspace_root(existing)
-            require(not (root.is_relative_to(other) or other.is_relative_to(root)), "Workspace roots overlap")
-        workspaces = [proposed]
-    matches = [item for item in workspaces if Path.cwd().is_relative_to(workspace_root(item))]
-    require(len(matches) == 1, "Configure exactly one matching workspace root")
-    item = matches[0]
-    require(re.fullmatch("[a-f0-9]{16}", item["vault_id"]), "Expected a vault ID")
-    vault = Path(item["vault"]).expanduser()
-    require(vault.is_absolute() and vault.is_dir(), "Expected an existing absolute vault path")
-    require(item["project"].strip() and item["project"].isprintable(), "Missing or invalid project key")
-    return item, vault.resolve()
+    require("workspace" not in settings, "Legacy [[workspace]] config. Use setup-obsidian to migrate to one [vault]")
+    item = settings.get("vault")
+    require(
+        isinstance(item, dict) and settings.keys() <= {"vault", "project_notes"}, "Configure one [vault] per machine"
+    )
+    require({"id", "path"} <= item.keys() <= {"id", "path", "handoffs", "reviews", "bases"}, "Check [vault] fields")
+    require(all(isinstance(value, str) for value in item.values()), "Expected text in [vault]")
+    require(re.fullmatch("[a-f0-9]{16}", item["id"]), "Expected a vault ID")
+    links = settings.get("project_notes", {})
+    require(isinstance(links, dict) and all(isinstance(v, str) for v in links.values()), "Check [project_notes]")
+    return item, links
 
 
 def prerequisites(vault: Path) -> str:
@@ -122,10 +111,11 @@ class Vault:
     item: dict[str, str]
     root: Path
     state: Path
+    project_notes: dict[str, str]
 
     @property
     def id(self) -> str:
-        return self.item["vault_id"]
+        return self.item["id"]
 
     @property
     def batch(self) -> Path:
@@ -133,20 +123,22 @@ class Vault:
 
     @property
     def receipt(self) -> Path:
-        key = digest(str(workspace_root(self.item)).encode())
-        return inside(self.state, "verified-" + key + ".json")
+        return inside(self.state, "verified.json")
 
     @classmethod
     def resolve(cls, config: Path, live_path: str | None, proposal: Path | None = None) -> "Vault":
-        item, vault = binding(config, proposal)
+        item, links = binding(proposal or config)
+        path = Path(item["path"]).expanduser()
+        require(path.is_absolute() and path.is_dir(), "Expected an existing absolute vault path")
+        vault = path.resolve()
         if live_path is not None:
             require(
                 Path(live_path).is_absolute() and Path(live_path).resolve(strict=True) == vault,
                 "CLI vault path mismatch",
             )
-        state = inside(config.parent.resolve(), "obsidian-" + item["vault_id"])
+        state = inside(config.parent.resolve(), "obsidian-" + item["id"])
         require(not state.resolve().is_relative_to(vault), "Keep machine settings outside the vault")
-        return cls(item, vault, state)
+        return cls(item, vault, state, links)
 
 
 @dataclass(frozen=True)
@@ -158,11 +150,9 @@ class Layout:
     files: dict[str, bytes]
 
     @classmethod
-    def inspect(cls, vault: Vault, *, check_project_note: bool = True) -> "Layout":
+    def inspect(cls, vault: Vault) -> "Layout":
         item = vault.item
         templates = prerequisites(vault.root)
-        if check_project_note and "project_note" in item:
-            require_note_link(vault.root, item["project_note"], "project_note")
         folders = {"handoff": item.get("handoffs", "Zstack/Handoffs"), "run": item.get("reviews", "Zstack/Run Reviews")}
         dashboard = item.get("bases", "Zstack")
         for name in [*folders.values(), dashboard]:
@@ -175,9 +165,16 @@ class Layout:
 
     @property
     def signature(self) -> str:
-        root = str(workspace_root(self.vault.item))
         hashes = {name: digest(data) for name, data in self.files.items()}
-        return digest(json.dumps([root, str(self.vault.root), self.vault.item, hashes], sort_keys=True).encode())
+        return digest(json.dumps([str(self.vault.root), self.vault.id, self.folders, hashes], sort_keys=True).encode())
+
+    @cached_property
+    def project(self) -> str:
+        return current_project()
+
+    @property
+    def project_note(self) -> str | None:
+        return self.vault.project_notes.get(self.project)
 
     def verified_at(self) -> str | None:
         require(not self.vault.batch.exists(), "Finish the pending verification")
@@ -185,7 +182,7 @@ class Layout:
         proof = json.loads(receipt.read_bytes()) if receipt.exists() else {}
         return proof.get("verified_at") if proof.get("signature") == self.signature else None
 
-    def ready(self) -> str:
+    def ready(self, *, check_project_note: bool = True) -> str:
         for name in self.folders.values():
             require(inside(self.vault.root, name).is_dir(), "Missing output directory. Run setup-obsidian")
         for name, data in self.files.items():
@@ -194,4 +191,6 @@ class Layout:
         verified = self.verified_at()
         if not verified:
             raise ValueError("Run setup-obsidian verify for this binding and assets")
+        if check_project_note and self.project_note is not None:
+            require_note_link(self.vault.root, self.project_note, "project_note")
         return verified

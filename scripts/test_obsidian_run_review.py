@@ -134,6 +134,22 @@ class RunReviewTests(RuntimeFixture):
         self.assertEqual([line[3:] for line in body.splitlines() if line.startswith("## ")][:7], headings)
         self.assertEqual(self.log.read_bytes(), before)
 
+    def test_review_snapshot_and_pending_series_are_project_scoped(self) -> None:
+        sender = self.project
+        audit = self.audit(decision(2))
+        pending = self.review("prepare", data=audit)
+        self.project = self.root / "other" / sender.name
+        self.project.mkdir(parents=True)
+        self.review("prepare", data=audit, error="project or selection changed")
+        self.review("verify", "--id", pending["id"], error="selection")
+        self.review("release", "--id", pending["id"], error="selection")
+        _, second = self.render_review(self.audit(decision(2)))
+        self.assertNotEqual(second["id"], pending["id"])
+        self.project = sender
+        self.render_command(pending["command"])
+        self.review("verify", "--id", pending["id"])
+        self.assertEqual(self.review("prepare", data=audit)["id"], pending["id"])
+
     def test_clean_review_retry_later_turn_and_baton(self) -> None:
         audit = self.audit(decision(2))
         note, first = self.render_review(audit)

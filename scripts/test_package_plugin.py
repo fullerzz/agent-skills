@@ -21,7 +21,7 @@ def stage_tracked_plugin(root: Path) -> Path:
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source / path, root / path, follow_symlinks=False)
     track(root)
-    for name in ("obsidian.toml", "assets.json", "request.json", "verified-local.json"):
+    for name in ("obsidian.toml", "assets.json", "request.json", "verified.json", "verified-local.json"):
         (root / "skills/obsidian" / name).write_text("private")
     return package(root)
 
@@ -42,6 +42,7 @@ class PackagePluginTests(unittest.TestCase):
                 "obsidian": (
                     "scripts/runtime.py",
                     "scripts/vault.py",
+                    "scripts/project.py",
                     "scripts/notes.py",
                     "references/note-contract.md",
                 ),
@@ -60,7 +61,7 @@ class PackagePluginTests(unittest.TestCase):
                     self.assertEqual((staged / path).stat().st_mode & 0o111, (source / path).stat().st_mode & 0o111)
             self.assertTrue((staged / "skills/show-me-your-work/scripts/log.sh").stat().st_mode & 0o111)
             self.assertFalse((staged / "skills/triage-pstack").exists())
-            for pattern in ("obsidian.toml", "assets.json", "request.json", "verified-*.json", "verification.json"):
+            for pattern in ("obsidian.toml", "assets.json", "request.json", "verified*.json", "verification.json"):
                 self.assertEqual(list(staged.rglob(pattern)), [])
 
     def test_codex_agents_are_bundled_with_working_tree_contents(self) -> None:

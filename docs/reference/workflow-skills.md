@@ -17,11 +17,11 @@ Invoke the shared [obsidian skill](../../skills/obsidian/SKILL.md) explicitly. I
 
 ### Expected result
 
-The runtime verifies the workspace, vault and installed assets. A requested snapshot returns its ID, verified path and Obsidian link. An identical retry reuses the note. Edits, duplicate IDs or incomplete renders require reconciliation. See the [note contract](../../skills/obsidian/references/note-contract.md) for fields and recovery. Setup owns template installation. See [recovery](../guide/01-setup.md#obsidian-recovery) and [removal](../guide/01-setup.md#obsidian-removal). Baton uses this runtime for handoffs. Show Me Your Work uses it for audited run reviews.
+The runtime verifies the machine vault and installed assets, then derives the project key from the current checkout. A requested snapshot returns its ID, verified path and Obsidian link. An identical retry reuses the note. Edits, duplicate IDs or incomplete renders require reconciliation. See the [note contract](../../skills/obsidian/references/note-contract.md) for fields and recovery. Setup owns template installation. See [recovery](../guide/01-setup.md#obsidian-recovery) and [removal](../guide/01-setup.md#obsidian-removal). Baton uses this runtime for handoffs. Show Me Your Work uses it for audited run reviews.
 
 ## Set up Obsidian {#setup-obsidian}
 
-Use [setup-obsidian](../../skills/setup-obsidian/SKILL.md) explicitly in a target workspace after host installation. Preview the vault mapping and changes before applying them. Run doctor to diagnose missing dependencies or conflicting assets. Verify renders two note types and checks the Open handoffs and Needs review views with synthetic data.
+Use [setup-obsidian](../../skills/setup-obsidian/SKILL.md) explicitly once per machine after host installation. Preview the vault configuration and changes before applying them. Run doctor to diagnose missing dependencies or conflicting assets. Verify renders two note types and checks the Open handoffs and Needs review views with synthetic data.
 
 | Host | Example invocation |
 | --- | --- |

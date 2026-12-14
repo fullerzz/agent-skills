@@ -92,15 +92,15 @@ def make_job(layout: Layout, key: str, fields: Record, *, fixture: bool = False)
         fields,
         id=key,
         schema=1,
-        project="Zstack verification" if fixture else vault.item["project"],
+        project="Zstack verification" if fixture else layout.project,
         vault=vault.id,
         root=str(vault.root),
         file=name,
         expires=int(time.time() + 600) * 1000,
         created=datetime.now(UTC).isoformat(timespec="seconds"),
     )
-    if not fixture and "project_note" in vault.item:
-        data["projectNote"] = vault.item["project_note"]
+    if not fixture and layout.project_note is not None:
+        data["projectNote"] = layout.project_note
     if "related" in data:
         require_note_link(vault.root, data["related"], "related")
     return data

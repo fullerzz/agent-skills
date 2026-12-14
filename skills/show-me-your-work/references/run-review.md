@@ -20,7 +20,7 @@ Run the read-only command with the appropriate selection, for example:
 uv run "$REVIEW" --log "$LOG" --first --start 9 inspect
 ```
 
-Inspect returns the opaque local source, selected starts, decision lines, lines with empty evidence and a snapshot fingerprint. Keep the mapping of source to log path private. Audit the listed lines in the original TSV. Include superseding rows and rejected attempts. Reinspect after corrections or concurrent appends and check what changed before accepting a new fingerprint. An unterminated or malformed row blocks export. Wait for the writer and preserve the original bytes.
+Inspect returns the automatic project key, opaque local source, selected starts, decision lines, lines with empty evidence and a snapshot fingerprint. The fingerprint includes the project key. Prepare and verify from the same project. Keep the mapping of source to log path private. Audit the listed lines in the original TSV. Include superseding rows and rejected attempts. Reinspect after corrections or concurrent appends and check what changed before accepting a new fingerprint. An unterminated or malformed row blocks export. Wait for the writer and preserve the original bytes.
 
 ## Prepare a private digest
 

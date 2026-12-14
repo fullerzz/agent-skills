@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Pass writes one human-readable handoff. Catch reads it as evidence. Only the coordinator writes. Follow [pause safely](../z-mode/playbooks/pause-safely.md) for workers and private state, [session pickup](../z-mode/playbooks/session-pickup.md) for reconciliation and [scoped history](../z-mode/references/history.md) for missing evidence. An explicit pass authorizes this note alone. A pause alone does not. On automatic shutdown skip the vault unless the user already authorized the shared handoff. A read-only catch never writes.
 
-Resolve the installed skill through symlinks. Let `BATON` be the absolute path to [baton.py](scripts/baton.py) and `RUNTIME` the sibling [runtime.py](../obsidian/scripts/runtime.py). Keep the target checkout as cwd. For note operations follow [Obsidian readiness](../obsidian/SKILL.md#readiness) first, including the standalone vault and plugin checks. Use the confirmed path as `LIVE`. Never switch vaults, enable plugins or substitute a card on failure.
+Resolve the installed skill through symlinks. Let `BATON` be the absolute path to [baton.py](scripts/baton.py) and `RUNTIME` the sibling [runtime.py](../obsidian/scripts/runtime.py). Keep the target checkout as cwd. For note operations follow [Obsidian readiness](../obsidian/SKILL.md#readiness) first, including the standalone vault and plugin checks. Use the confirmed path as `LIVE`. On pickup compare the automatic project key with the sender’s key. Never switch vaults, enable plugins or substitute a card on failure.
 
 ## Pass
 
@@ -19,7 +19,7 @@ Resolve the installed skill through symlinks. Let `BATON` be the absolute path t
 | Fields | Contents |
 | --- | --- |
 | `title`, `goal`, `next` | Short title, desired outcome and one precise first action. |
-| `repository`, `base`, `pushed`, `pr`, `dirty` | Safe owner/repo or project key, base ref and SHA, yes/no/unknown for head on remote, PR identity and checks at their tested SHA, summary of local work and what must transfer separately. |
+| `repository`, `base`, `pushed`, `pr`, `dirty` | Optional safe owner/repo label (defaults to the automatic project key), base ref and SHA, yes/no/unknown for head on remote, PR identity and checks at their tested SHA, summary of local work and what must transfer separately. |
 | `decisions`, `source`, `authority` | Decisions with scoped turn or reply references, source coverage and opaque locators, each action’s original grant pointer and exclusions. Include out-of-band replies. Say none or unknown explicitly. Keep any locator-to-session mapping private. |
 | `landing` | Use `operator` for [autopilot-stack](../z-mode/playbooks/autopilot-stack.md). No merge or auto-merge and no push after handoff without the operator’s go. Otherwise use `standard`. Neither grants authority. |
 | `evidence`, optional `review_id` | Map each claim to a receipt and revision. Label local-only evidence. Supply the exact verified run review ID when available. Confirm completion independently if a local receipt is missing or the run has changed. Before audit, identify the local trail by safe reference and mark review pending. |

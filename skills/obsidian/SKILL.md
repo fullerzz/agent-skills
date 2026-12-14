@@ -12,11 +12,11 @@ Resolve this skill through symlinks. Let `RUNTIME` be the absolute path of [runt
 
 ## Readiness
 
-1. Run `uv run "$RUNTIME" ready`. It checks one explicit workspace binding, managed assets and the workspace’s live verification receipt. A pending setup or missing prerequisite blocks the operation. Report the failing step and direct the user to [setup-obsidian](../setup-obsidian/SKILL.md). Never substitute another vault or renderer.
+1. Run `uv run "$RUNTIME" ready`. It checks the machine’s vault, assets and shared verification receipt. Confirm the returned automatic project key is appropriate to share in this vault. See [project identity](references/note-contract.md#project-identity). A pending setup or missing prerequisite blocks the operation. Report the failing step and direct the user to [setup-obsidian](../setup-obsidian/SKILL.md). Never substitute another vault or renderer.
 2. Confirm the selected ID with `obsidian vault="<id>" vault info=path`. Compare the canonical root and run the [live plugin checks](../setup-obsidian/SKILL.md#doctor-and-preview). Check command output even on exit zero. Run every Obsidian CLI call separately, outside the sandbox from the first attempt. Never wrap it in a shell script, pipe or command substitution. If a read-only request would require launching the app, report the gap.
 3. Pass the exact path returned by that command as `--live-path "$LIVE"` before each operation. Recheck the target on a context switch. Only use local, private temporary storage outside synced folders.
 
-If a project note moved after staging and readiness now fails on that link, you can still [abandon a settled failed request](references/note-contract.md#reconciliation). Confirm the original vault as above and keep its binding unchanged until cleanup finishes.
+If a project note moved after staging and readiness now fails on that link, you can still [abandon a settled failed request](references/note-contract.md#reconciliation). Confirm the original vault as above and keep the original project identity and vault configuration until cleanup finishes.
 
 ## Read
 

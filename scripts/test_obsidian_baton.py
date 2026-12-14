@@ -34,7 +34,6 @@ PASS = {
 class BatonFixture(RuntimeFixture):
     def setUp(self) -> None:
         super().setUp()
-        (self.root / "git").symlink_to(shutil.which("git"))
         self.git("init", "-q", "-b", "topic")
         self.tracked = self.project / "parser"
         self.tracked.write_text("initial")
@@ -139,6 +138,22 @@ class BatonTests(BatonFixture):
     def catch(self, *locator: str, error: str = "") -> dict:
         return self.call("catch", *locator, script=self.helper, error=error)
 
+    def test_automatic_repository_and_pickup_from_new_clone(self) -> None:
+        self.git("remote", "add", "origin", "git@example.org:org/parser.git")
+        project = self.call("ready")["project"]
+        fields = dict(PASS)
+        del fields["repository"]
+        note = self.render_command(self.stage(fields)["command"])
+        self.call("verify", "--id", KEY)
+        self.assertIn("## Repository\n\n" + project, note.read_text())
+        clone = self.root / "renamed clone"
+        self.git("clone", "-q", "--no-local", str(self.project), str(clone))
+        self.project = clone
+        self.git("remote", "set-url", "origin", "https://example.org/org/parser")
+        self.assertEqual(self.catch("--id", KEY)["project"], project)
+        self.git("remote", "set-url", "origin", "https://example.org/team/parser")
+        self.catch("--id", KEY, error="different project")
+
     def test_pickup_with_different_local_vault_id_requires_handoff_id(self) -> None:
         note = self.render_command(self.stage()["command"])
         sender = self.call("verify", "--id", KEY)
@@ -202,15 +217,16 @@ class BatonTests(BatonFixture):
         self.assertEqual(note.read_bytes(), original)
         self.assertEqual(self.git("rev-parse", "HEAD"), result["live"]["head"])
 
-    def test_remote_pickup_without_operation_receipts_or_git(self) -> None:
+    def test_remote_pickup_without_receipts_and_missing_git(self) -> None:
         self.render_command(self.stage()["command"])
         self.call("verify", "--id", KEY)
         operations = self.batch.parent / "operations"
         operations.rename(self.root / "sender receipts")
-        (self.root / "git").unlink()
         caught = self.catch("--id", KEY)
         self.assertEqual(caught["verification"], "unknown")
-        self.assertEqual(caught["comparison"], {"branch": "unverified", "head": "unverified"})
+        self.assertEqual(caught["comparison"], {"branch": "verified", "head": "verified"})
+        (self.root / "git").unlink()
+        self.catch("--id", KEY, error="Cannot identify Git")
         self.assertIn(PASS["next"], caught["content"])
         self.assertFalse(operations.exists())
 
@@ -294,7 +310,7 @@ class BatonTests(BatonFixture):
         self.call("verify", "--id", KEY)
         self.project = self.root / "another checkout"
         self.project.mkdir()
-        self.catch("--id", KEY, error="exactly one")
+        self.catch("--id", KEY, error="different project")
         self.project = self.root / "project"
         self.git("switch", "-qc", "other")
         original = note.read_text()

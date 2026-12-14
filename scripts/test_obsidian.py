@@ -43,6 +43,8 @@ HANDOFF = {
 class RuntimeFixture(ObsidianFixture):
     def setUp(self) -> None:
         super().setUp()
+        if git := shutil.which("git"):
+            (self.root / "git").symlink_to(git)
         self.runtime = self.skill.parent / "obsidian/scripts/runtime.py"
         self.invoke("apply")
 
@@ -69,8 +71,6 @@ class RuntimeFixture(ObsidianFixture):
             [
                 sys.executable,
                 str(script or self.runtime),
-                "--config",
-                str(self.config),
                 "--live-path",
                 str(live or self.vault),
                 *args,
@@ -147,11 +147,17 @@ class RuntimeTests(RuntimeFixture):
         self.assertTrue(moved.exists())
         self.assertFalse(path.exists())
 
-    def test_project_note_required_when_configured_but_excluded_from_fixtures(self) -> None:
+    def link_project(self) -> Path:
+        self.ready()
+        key = self.call("ready")["project"]
         with self.config.open("a") as config:
-            config.write('project_note="Project A.md"\n')
+            config.write(f'[project_notes]\n"{key}"="Project A.md"\n')
         project = self.vault / "Project A.md"
         project.write_text("Project A")
+        return project
+
+    def test_optional_link_is_project_scoped_and_excluded_from_setup(self) -> None:
+        project = self.link_project()
         outputs = self.render()
         for path in outputs:
             self.assertNotIn("[[Project A]]", path.read_text())
@@ -160,18 +166,17 @@ class RuntimeTests(RuntimeFixture):
         self.call("ready")
         project.unlink()
         self.call("ready", error="project_note")
-        for action in ("preview", "apply", "doctor", "verify"):
-            self.invoke(action, error="project_note")
-        self.assertFalse(self.batch.exists())
+        self.assertIn("Live verification passed", self.invoke("doctor"))
         project.symlink_to(self.config)
         self.call("ready", error="symlink")
+        self.project = self.root / "other"
+        self.project.mkdir()
+        self.call("ready")
+        pending = self.call("create", "--id", KEY, data=RUN)
+        self.assertNotIn("[[Project A]]", self.render_command(pending["command"]).read_text())
 
     def test_abandon_after_project_note_rename(self) -> None:
-        with self.config.open("a") as config:
-            config.write('project_note="Project A.md"\n')
-        project = self.vault / "Project A.md"
-        project.write_text("Project A")
-        self.ready()
+        project = self.link_project()
         pending = self.call("create", "--id", KEY, data=RUN)
         renamed = project.rename(self.vault / "Renamed.md")
         self.call("ready", error="project_note")
@@ -191,10 +196,7 @@ class RuntimeTests(RuntimeFixture):
         self.call("ready", error="project_note")
 
     def test_structure_links_and_inert_text(self) -> None:
-        with self.config.open("a") as config:
-            config.write('project_note="Project A.md"\n')
-        (self.vault / "Project A.md").write_text("Project A")
-        self.ready()
+        self.link_project()
         for invalid in (
             {"title": "private payload", "file": "../bad"},
             {"kind": "unknown"},
@@ -237,36 +239,63 @@ class RuntimeTests(RuntimeFixture):
         self.assertFalse(request.exists())
         self.call("create", "--id", KEY, data=RUN, error="abandoned")
 
-    def test_different_same_named_checkout_and_explicit_worktree(self) -> None:
+    @unittest.skipUnless(shutil.which("git"), "Git required")
+    def test_one_setup_for_clones_worktrees_and_distinct_same_named_projects(self) -> None:
         self.ready()
-        other = self.root / "sibling" / self.project.name
-        other.mkdir(parents=True)
-        other_vault = self.root / "other vault"
-        shutil.copytree(self.vault, other_vault)
-        with self.config.open("a") as stream:
-            stream.write(
-                f'[[workspace]]\nroot="{other}"\nvault="{other_vault}"\nproject="second"\nvault_id="2222222222222222"\n'
-                'handoffs="Notes"\nreviews="Notes"\n'
-            )
-        self.project = other
-        self.call("ready", error="mismatch")
-        self.call("ready", live=other_vault, error="setup-obsidian verify")
-        self.project = self.root / "linked"
+        original = self.config.read_bytes()
+        receipt = self.batch.with_name("verified.json").read_bytes()
         git = shutil.which("git")
-        subprocess.run([git, "init", "-q", str(other)], check=True)
+        checkout = self.project
+        subprocess.run([git, "init", "-q", str(checkout)], check=True)
+        local = self.call("ready")["project"]
+        self.project = self.root / "linked"
         subprocess.run(
-            [git, "-C", str(other), "worktree", "add", "--orphan", "-b", "linked", str(self.project)],
+            [git, "-C", str(checkout), "worktree", "add", "--orphan", "-b", "linked", str(self.project)],
             check=True,
             capture_output=True,
         )
-        self.call("ready", error="exactly one")
-        with self.config.open("a") as stream:
-            stream.write(
-                f'[[workspace]]\nroot="{self.project}"\nvault="{self.vault}"\nproject="test"\nvault_id="{VAULT_ID}"\nhandoffs="Notes"\nreviews="Notes"\n'
-            )
-        self.call("ready", error="setup-obsidian verify")
-        self.ready()
-        self.assertEqual(self.call("ready")["vault"], VAULT_ID)
+        self.project = self.project / "nested"
+        self.project.mkdir()
+        self.assertEqual(self.call("ready")["project"], local)
+        subprocess.run(
+            [git, "-C", str(checkout), "remote", "add", "origin", "git@example.org:org/parser.git"], check=True
+        )
+        first = self.call("ready")
+        self.assertNotEqual(first["project"], local)
+        self.assertTrue(first["project"].startswith("parser-"))
+        pending = self.call("create", "--id", KEY, data=RUN)
+        self.project = self.root / "sibling" / checkout.name
+        self.project.mkdir(parents=True)
+        subprocess.run([git, "init", "-q", str(self.project)], check=True)
+        self.assertNotEqual(self.call("ready")["project"], local)
+
+        def origin(url: str) -> None:
+            subprocess.run([git, "-C", str(self.project), "config", "remote.origin.url", url], check=True)
+
+        for url in (
+            "https://example.org/fork/parser.git",
+            "ssh://host/org/parser",
+            "ssh://example.org:2222/org/parser",
+        ):
+            origin(url)
+            self.assertNotEqual(self.call("ready")["project"], first["project"])
+            self.call("verify", "--id", KEY, error="different project")
+            self.call("abandon", "--id", KEY, error="different project")
+            self.call("create", "--id", KEY, data=RUN, error="different project")
+        origin("https://user:secret@EXAMPLE.ORG/org/parser.git?token=private")
+        self.assertEqual(self.call("ready"), first)
+        note = self.render_command(pending["command"])
+        self.call("verify", "--id", KEY)
+        self.assertIn(first["project"], note.read_text())
+        for private in ("secret", "example.org", "private", str(self.root)):
+            self.assertNotIn(private, note.read_text())
+        self.project = checkout
+        self.assertEqual(self.call("read", "--id", KEY)["verification"], "verified")
+        origin("https://example.org/fork/parser")
+        self.call("read", "--id", KEY, error="different project")
+        self.call("create", "--id", "c" * 32, data={**HANDOFF, "review_id": KEY}, error="different project")
+        self.assertEqual(receipt, self.batch.with_name("verified.json").read_bytes())
+        self.assertEqual(original, self.config.read_bytes())
 
     def test_linked_and_packaged_from_project_cwd(self) -> None:
         self.ready()

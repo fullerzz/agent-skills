@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "obsidian/scripts"))
 from notes import Record, request_path, staging_root, validate
+from project import current_project
 from runtime import create, fingerprint, locate, operation, reserve, run_cli, snapshot_input, verify
 from vault import Layout, Vault, default_config, digest, inside, require, write_json
 
@@ -32,14 +33,15 @@ class Trail:
     boundaries: set[int]
     scope: str
 
-    @property
-    def snapshot(self) -> str:
-        return fingerprint({"log": digest(self.raw), "scope": self.scope})
+    def snapshot(self, project: str) -> str:
+        return fingerprint({"log": digest(self.raw), "scope": self.scope, "project": project})
 
     def inspect(self) -> Record:
+        project = current_project()
         return {
+            "project": project,
             "source": self.source,
-            "snapshot": self.snapshot,
+            "snapshot": self.snapshot(project),
             "starts": self.starts,
             "rows": self.rows,
             "missing": self.missing,
@@ -101,10 +103,10 @@ def prose(value: str) -> str:
     return value.strip()
 
 
-def summarize(trail: Trail, audit: Record) -> Record:
+def summarize(trail: Trail, audit: Record, project: str) -> Record:
     required = {"snapshot", "title", "status", "basis", "reviewer", "outcome", "next", "entries"}
     require(required <= audit.keys() <= required | {"branch", "head"}, "Check the audit fields")
-    require(audit["snapshot"] == trail.snapshot, "Log or selection changed. Inspect and audit again")
+    require(audit["snapshot"] == trail.snapshot(project), "Log, project or selection changed. Inspect and audit again")
     require(audit["basis"] in ("transcript", "digest"), "Specify transcript or digest coverage")
     fields = {k: prose(audit[k]) for k in ("title", "status", "outcome", "next", "branch", "head") if k in audit}
     basis = "Transcript checked" if audit["basis"] == "transcript" else "Digest only, transcript unverified"
@@ -160,7 +162,7 @@ def receipt(path: Path) -> Record:
 
 def handback(layout: Layout, args: argparse.Namespace, trail: Trail) -> Record:
     """Keep one pending operation per run. Publish its pointer only after shared verification."""
-    series = fingerprint({"source": trail.source, "start": trail.starts[0], "workspace": layout.vault.item})
+    series = fingerprint({"source": trail.source, "start": trail.starts[0], "project": layout.project})
     root = inside(layout.vault.state, "reviews/" + series)
     pending = inside(root, "pending.json")
     latest = inside(root, "latest.json")
@@ -190,7 +192,7 @@ def handback(layout: Layout, args: argparse.Namespace, trail: Trail) -> Record:
         )
         return result
 
-    fields = summarize(trail, snapshot_input())
+    fields = summarize(trail, snapshot_input(), layout.project)
     payload = fingerprint(fields)
     if job:
         op = receipt(operation(layout, job["id"]))

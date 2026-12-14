@@ -155,7 +155,9 @@ def main() -> None:
         "action", nargs="?", default="preview", choices=["preview", "doctor", "apply", "verify", "check", "cleanup"]
     )
     parser.add_argument("--config", type=Path, default=default_config())
-    parser.add_argument("--proposal", type=Path, help="Preview one unsaved [[workspace]] alongside existing mappings")
+    parser.add_argument(
+        "--proposal", type=Path, help="Preview a complete machine configuration without changing the active file"
+    )
     parser.add_argument("--open-handoff", help="Verified fixture path in Open handoffs")
     parser.add_argument("--needs-review", help="Verified fixture path in Needs review")
     parser.add_argument("--live-path", help="Exact output of the standalone vault info=path check")
