@@ -48,20 +48,21 @@ class ObsidianFixture(unittest.TestCase):
         self.base = self.vault / "Zstack/Zstack.base"
         self.project = self.root / "project"
         self.project.mkdir()
-        self.config = self.root / "obsidian.toml"
+        self.config = self.root / "config/zstack/obsidian.toml"
+        self.config.parent.mkdir(parents=True)
         self.config.write_text(
-            f'[[workspace]]\nroot="{self.project}"\nvault="{self.vault}"\n'
-            f'vault_id="{self.vault_id}"\nproject="test"\nhandoffs="Notes"\nreviews="Notes"\n'
+            f'[vault]\npath="{self.vault}"\nid="{self.vault_id}"\nhandoffs="Notes"\nreviews="Notes"\n'
         )
         self.cli = self.root / "obsidian"
         self.cli.write_text("#!/bin/sh\necho 'Error: Vault not found'\n")
         self.cli.chmod(0o700)
         self.env = {**os.environ, "PATH": str(self.root), "TMPDIR": str(self.root)}
+        self.env["XDG_CONFIG_HOME"] = str(self.config.parent.parent)
         self.skill = self.install_skills() / "setup-obsidian"
 
     @property
     def batch(self) -> Path:
-        return self.root / f"obsidian-{self.vault_id}/verification.json"
+        return self.config.parent / f"obsidian-{self.vault_id}/verification.json"
 
     def install_skills(self) -> Path:
         shutil.copytree(SKILL.parent / "obsidian", self.root / "skills/obsidian")
@@ -69,7 +70,7 @@ class ObsidianFixture(unittest.TestCase):
         return self.root / "skills"
 
     def invoke(self, action: str, *options: str, error: str = "", live: str | None = None) -> str:
-        args = [sys.executable, str(self.skill / "scripts/setup.py"), action, "--config", str(self.config), *options]
+        args = [sys.executable, str(self.skill / "scripts/setup.py"), action, *options]
         if action not in ("preview", "doctor"):
             args.extend(["--live-path", str(self.vault) if live is None else live])
         result = subprocess.run(args, cwd=self.project, env=self.env, capture_output=True, text=True, check=False)
@@ -106,11 +107,12 @@ class SetupObsidianTests(ObsidianFixture):
         self.assertEqual(self.invoke("preview", "--proposal", str(proposal)).count("create:"), 3)
         self.assertFalse(self.config.exists())
         self.assertFalse(self.base.exists())
-        self.config.write_text(proposal.read_text().replace(str(self.project), str(self.project / "nested")))
-        self.invoke("preview", "--proposal", str(proposal), error="overlap")
+        self.config.write_text("[[workspace]]\n")
+        self.invoke("preview", "--proposal", str(proposal))
+        self.assertEqual(self.config.read_text(), "[[workspace]]\n")
         self.config.write_text(proposal.read_text())
         self.invoke("apply")
-        other = proposal.read_text().replace(str(self.project), str(self.root / "other"))
+        other = proposal.read_text().replace(self.vault_id, "2" * 16)
         self.config.write_text(other)
         source = self.skill / "templates/Baton.md"
         source.write_text(source.read_text() + "\n")
@@ -119,6 +121,23 @@ class SetupObsidianTests(ObsidianFixture):
         self.assertIn("conflict:", self.invoke("preview", "--proposal", str(proposal), error="conflicting"))
         self.assertEqual(self.baton.read_text(), "custom")
         self.assertEqual(self.config.read_text(), other)
+
+    def test_default_layout_coexists_with_existing_vault(self) -> None:
+        self.config.write_text(self.config.read_text().split("handoffs=")[0])
+        notes = self.vault / "Notes"
+        notes.mkdir()
+        existing = [notes / "Journal.md", self.templates / "Baton.md", self.templates / "Run Review.md"]
+        for path in existing:
+            path.write_text("My original")
+        settings = (self.plugin / "data.json").read_bytes()
+        self.invoke("apply")
+        for folder in ("Zstack/Handoffs", "Zstack/Run Reviews"):
+            self.assertTrue((self.vault / folder).is_dir())
+        self.assertTrue(self.base.is_file())
+        self.assertTrue(self.baton.is_file())
+        self.assertEqual((self.plugin / "data.json").read_bytes(), settings)
+        for path in existing:
+            self.assertEqual(path.read_text(), "My original")
 
     def test_preview_apply_repeat_and_upgrade(self) -> None:
         self.assertEqual(self.invoke("preview").count("create:"), 3)
@@ -138,12 +157,20 @@ class SetupObsidianTests(ObsidianFixture):
         self.assertFalse(self.base.exists())
         self.assertEqual(self.baton.read_text(), "my edits")
 
-    def test_reject_ambiguous_workspace_wrong_vault_and_cli_error_with_success_status(self) -> None:
+    def test_reject_legacy_or_ambiguous_config_wrong_vault_and_cli_error_with_success_status(self) -> None:
         output = subprocess.check_output([self.cli], text=True)
         self.invoke("apply", live=output.strip(), error="mismatch")
         self.invoke("apply", live=str(self.project), error="mismatch")
-        self.config.write_text(self.config.read_text() * 2)
-        self.invoke("apply", error="exactly one")
+        valid = self.config.read_text()
+        for config, error in (
+            ("[[workspace]]\n", "migrate"),
+            (valid + "[[workspace]]\n", "migrate"),
+            (valid.replace("[vault]", "[[vault]]"), "one [vault]"),
+            (valid + 'project="my-project"\n', "fields"),
+            ("", "one [vault]"),
+        ):
+            self.config.write_text(config)
+            self.invoke("apply", error=error)
         self.assertFalse(self.base.exists())
 
     def test_missing_dependencies(self) -> None:
@@ -257,7 +284,7 @@ class SetupObsidianTests(ObsidianFixture):
         self.invoke("cleanup", *views)
         self.assertIn("Live verification passed", self.invoke("doctor"))
         original = self.config.read_text()
-        self.config.write_text(original.replace('project="test"', 'project="other"'))
+        self.config.write_text(original.replace('handoffs="Notes"', 'handoffs="My Templates"'))
         self.assertIn("not verified", self.invoke("doctor"))
         self.config.write_text(original)
         source = self.skill / "bases/Zstack.base"

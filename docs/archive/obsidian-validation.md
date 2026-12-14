@@ -4,6 +4,12 @@ outline: [2, 3]
 
 # Obsidian validation
 
+## One Obsidian vault per machine
+
+On 2026-12-13, isolated tests used one temporary XDG configuration and an existing vault fixture. The installed helpers reused a single verification receipt across repositories, nested directories and a linked worktree. A fresh clone using HTTPS caught a handoff from an SSH checkout. A different owner with the same repository name failed pickup. Another project could neither verify nor abandon the original pending write. A review audit from one project failed preparation in another, even with the same log.
+
+Setup preserved existing notes, similarly named templates and Templater settings. These tests used Git subprocesses and executed the bundled templates with a Node fixture. The live Desktop and host results below cover the earlier workspace configuration.
+
 ## Obsidian MVP
 
 On 2026-12-13 I tested [`a944c34`](https://github.com/fullerzz/agent-skills/commit/a944c34052a5dc6741476fb10a843d2e82f204a2), the 0.34.0 candidate based on `a602b69`. The machine ran macOS 27.2.1, Obsidian Desktop 1.15.1, Templater 2.27.0, Node 26.12.0 and uv 0.13.14. The test used temporary host configurations, a disposable Desktop profile, two synthetic vaults and a separate Git project.

@@ -23,7 +23,7 @@ Needs review lists each snapshot with unresolved flags at the time of its audit.
 ### Continue in another host
 
 1. In the sending checkout, ask Show Me Your Work to audit the trail and save the review. Give Baton the verified review ID when requesting a pass.
-2. In a fresh session, confirm the receiving workspace maps to the same vault and project. Run setup on that machine if necessary. If the machines assign different local IDs to the same synced vault, give [Baton catch](../../skills/baton/SKILL.md#catch) the verified handoff ID. The sender’s link works only when the vault ID and note path match. Stop if the destination is uncertain.
+2. In a fresh session, confirm that the receiving machine uses the same vault and that both checkouts report the same automatic project key. Run setup once on the receiving machine if necessary. If the machines assign different local IDs to the same synced vault, give [Baton catch](../../skills/baton/SKILL.md#catch) the verified handoff ID. The sender’s link works only when the vault ID and note path match. Stop if the destination is uncertain.
 3. Compare the current head and local changes with the handoff. Recheck evidence and permissions at the source. A receipt may exist only on the sender. Return there for [recovery](./01-setup.md#obsidian-recovery) if a write is uncertain.
 
 See the [host verification matrix](../archive/obsidian-validation.md#obsidian-mvp) for the tested installation paths and remaining gaps.
@@ -49,7 +49,7 @@ Catch-up stays read-only, composing comparisons in chat from existing evidence w
 
 ## Save a handoff
 
-Run [setup-obsidian](../reference/workflow-skills.md#setup-obsidian) in each workspace. Before upgrading, [reconcile pending requests](../../skills/setup-obsidian/SKILL.md#apply) with the previous version. Then preview, apply and verify the updated Baton template. Then invoke [Baton](../reference/workflow-skills.md#baton) at a safe stopping point.
+Run [setup-obsidian](../reference/workflow-skills.md#setup-obsidian) once per machine. Before upgrading, [reconcile pending requests](../../skills/setup-obsidian/SKILL.md#apply) with the previous version. Then preview, apply and verify the updated Baton template. Then invoke [Baton](../reference/workflow-skills.md#baton) at a safe stopping point.
 
 ::: code-group
 

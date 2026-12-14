@@ -17,9 +17,21 @@ Linked installations and the Claude Code plugin refer back to this checkout. The
 
 After installing the host, open the selected vault in Obsidian Desktop. Enable the [official CLI](https://help.obsidian.md/cli), [Bases](https://help.obsidian.md/bases) and [Templater](https://silentvoid13.github.io/Templater/settings.html). Configure a template folder. The tested combination is Desktop 1.15.1 with Templater 2.27.0 on macOS. Setup expects the standard `.obsidian` configuration directory and the global Templater new-file trigger off. Review conflicts before changing existing automation.
 
-Invoke [setup-obsidian](../../skills/setup-obsidian/SKILL.md) in the project checkout. Preview an unsaved binding with `preview --proposal` before installing it. Use `apply` to install the approved binding and assets, `doctor` to check for drift, then `verify` to render three disposable notes. Check both Base views and record the observed fixture paths at cleanup. Doctor can then report the verification date for the current binding and assets. Abandoning verification with plain cleanup leaves setup incomplete.
+Invoke [setup-obsidian](../../skills/setup-obsidian/SKILL.md) once per machine. Select one existing vault for all hosts and projects. The machine configuration lives in `~/.config/zstack/obsidian.toml` or under `XDG_CONFIG_HOME`. Its minimal form is
 
-Each machine keeps its own workspace mappings in `~/.config/zstack/obsidian.toml` or the equivalent under XDG_CONFIG_HOME. Reapply to repair missing assets or update unmodified managed copies. Keep edited templates until you resolve the differences. Installation never moves existing notes or enables plugins.
+```toml
+[vault]
+id = "0123456789abcdef"
+path = "/absolute/path/to/existing/vault"
+```
+
+1. Preview the proposed configuration with `preview --proposal`. Check the vault ID and live path, especially on a machine with multiple vaults open.
+2. Save the approved file and run `apply`. By default handoffs and reviews go in `Zstack/Handoffs` and `Zstack/Run Reviews`. Setup adds `Zstack/Zstack.base` and two templates in the existing Templater folder’s `zstack/` subfolder. It leaves existing notes and plugin settings alone. Reapply repairs missing assets and upgrades unchanged managed copies. Resolve edits before replacing customized files.
+3. Run `doctor` to check for drift, then `verify` to render three disposable notes. Check both Base views and supply the observed fixture paths at cleanup. Plain cleanup leaves setup incomplete. Doctor reports the verification date shared across all projects.
+
+In any checkout, `zstack:obsidian` reports the [automatic project key](../../skills/obsidian/references/note-contract.md#project-identity). Clones with the same standard network origin share a key, including SSH and HTTPS variants. Worktrees share their repository’s identity even without an origin. Outside Git, work from the same directory. No project registration is needed.
+
+If you used the earlier `[[workspace]]` format, [migrate the configuration](../../skills/setup-obsidian/SKILL.md#migrate-workspace-configurations) before using this version. Save a backup and verify the chosen vault once. Existing notes retain their original project labels.
 
 Before an upgrade, [reconcile pending operations](../../skills/setup-obsidian/SKILL.md#apply) with the previous version. Then apply the updated templates and verify them again. Z-mode checks readiness at the start of work. For a direct operation, select [zstack:obsidian](../reference/workflow-skills.md#obsidian) to distinguish the shared skill from other Obsidian plugins. It can create requested snapshots and read an exact ID or path. No session hook reads or creates notes.
 
@@ -27,7 +39,7 @@ Before an upgrade, [reconcile pending operations](../../skills/setup-obsidian/SK
 
 | Symptom | Next step |
 | --- | --- |
-| Missing CLI or wrong vault | Enable the CLI in Desktop, reopen your terminal and run `obsidian help`. Check `obsidian vault="<id>" vault info=path` against the workspace binding. Stop on a mismatch. |
+| Missing CLI or wrong vault | Enable the CLI in Desktop, reopen your terminal and run `obsidian help`. Check `obsidian vault="<id>" vault info=path` against the machine configuration. Stop on a mismatch. |
 | Bases or Templater unavailable | Open the target vault, enable Bases and check community plugin trust. Enable Templater, select an existing template folder and check `obsidian vault="<id>" help templater:create-from-template` for both file and template arguments. Run each CLI command separately. |
 | Managed file missing or changed | Preview again. Run `apply` to repair missing files and upgrade unchanged owned assets. Back up edits and compare them with the bundled version before choosing what to restore. Reverify after repair. |
 | Render timed out | Retain the ID, binding and temporary directory. Inspect the destination and verify the same ID before any retry. Never repeat the create command. |
@@ -36,9 +48,9 @@ For an interrupted run review, use [review verification](../../skills/show-me-yo
 
 ### Obsidian removal
 
-Uninstalling a host leaves the vault intact. To retire a binding, settle outstanding requests first. Preserve the local receipts and remove only the intended workspace stanza. Other workspaces or devices may still use this vault.
+Uninstalling a host leaves the vault intact. To retire the machine configuration, settle outstanding requests first. Preserve local receipts and archive the configuration outside the active path. Other devices may still use this vault.
 
-When retiring the assets too, confirm no other binding uses them. Open `obsidian-<vault_id>/assets.json` beside the machine configuration. Check that its root matches the vault. Compare the SHA-256 of each listed file with its recorded digest. Remove only matching owned copies of `Baton.md`, `Run Review.md` and `Zstack.base` at those exact paths. Keep any file whose receipt is missing or whose contents changed for manual review. Leave folders, notes, plugin settings and unrelated files alone.
+When retiring the assets too, confirm no other installation uses them. Open `obsidian-<vault_id>/assets.json` beside the machine configuration. Check that its root matches the vault. Compare the SHA-256 of each listed file with its recorded digest. Remove only matching owned copies of `Baton.md`, `Run Review.md` and `Zstack.base` at those exact paths. Keep any file whose receipt is missing or whose contents changed for manual review. Leave folders, notes, plugin settings and unrelated files alone.
 
 ## Install
 

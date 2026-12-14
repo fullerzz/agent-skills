@@ -78,7 +78,7 @@ def result(layout: Layout, name: str, key: str, disposition: str) -> Record:
 def note_identity(layout: Layout, name: str, body: str) -> Record:
     meta = properties(body, edited=True)
     valid_id(meta["id"])
-    require(meta["project"] == layout.vault.item["project"], "Note belongs to a different project")
+    require(meta["project"] == layout.project, "Note belongs to a different project")
     require(name.startswith(layout.folders[meta["kind"]] + "/"), "Wrong folder for note kind")
     return meta
 
@@ -87,7 +87,9 @@ def local_verification(layout: Layout, key: str, content: bytes) -> str:
     receipt = operation(layout, key)
     if not receipt.exists():
         return "unknown"
-    checksum = json.loads(receipt.read_bytes()).get("sha256")
+    record = json.loads(receipt.read_bytes())
+    require(record.get("project") == layout.project, "Receipt belongs to a different project")
+    checksum = record.get("sha256")
     if not checksum:
         return "unfinished"
     return "verified" if checksum == digest(content) else "edited"
@@ -173,6 +175,8 @@ def create(layout: Layout, key: str, fields: Record) -> Record:
     require(not request_path(temp, key).parent.exists(), "Request ID already in use")
     record = {
         "binding": layout.signature,
+        "vault_root": str(layout.vault.root),
+        "project": layout.project,
         "payload": payload,
         "file": data["file"],
         "request": fingerprint(data),
@@ -205,6 +209,7 @@ def abandon(layout: Layout, key: str) -> Record:
     """Discard only this pending request after the operator has ruled out a late write."""
     op = operation(layout, key)
     record = json.loads(op.read_bytes())
+    require(record.get("project") == layout.project, "Operation belongs to a different project")
     require(
         record["binding"] == layout.signature and "sha256" not in record, "Expected this binding's pending operation"
     )
@@ -226,7 +231,14 @@ def check_review_link(layout: Layout, record: Record, kind: str) -> None:
 def verify(layout: Layout, key: str, wait: float) -> Record:
     op = operation(layout, key)
     record = json.loads(op.read_bytes())
-    require(record["binding"] == layout.signature, "Operation binding changed")
+    require(record.get("project") == layout.project, "Operation belongs to a different project")
+    # Pending writes need the original render inputs. A completed note can be
+    # rechecked under the current verified layout in the same vault.
+    require(
+        record["binding"] == layout.signature
+        or ("sha256" in record and record.get("vault_root") == str(layout.vault.root)),
+        "Operation binding changed",
+    )
     require(not record.get("abandoned"), "Operation abandoned. Inspect live state before starting a new operation")
     if "sha256" in record:
         name = locate(layout, key)
@@ -292,10 +304,10 @@ def main() -> None:
     args = parser.parse_args()
     vault = Vault.resolve(args.config, args.live_path)
     # Abandon checks the original binding and staged data without following the project link.
-    layout = Layout.inspect(vault, check_project_note=args.action != "abandon")
-    verified = layout.ready()
+    layout = Layout.inspect(vault)
+    verified = layout.ready(check_project_note=args.action != "abandon")
     if args.action == "ready":
-        response = {"vault": vault.id, "root": str(vault.root), "verified_at": verified}
+        response = {"vault": vault.id, "root": str(vault.root), "verified_at": verified, "project": layout.project}
     else:
         require(args.live_path, "Supply --live-path from the standalone CLI")
         if args.action == "create":

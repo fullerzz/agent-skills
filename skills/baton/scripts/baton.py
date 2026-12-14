@@ -57,6 +57,7 @@ def checkout() -> Record:
 
 
 def prepare(layout: Layout, key: str, fields: Record) -> Record:
+    fields.setdefault("repository", layout.project)
     require(fields.keys() >= REQUIRED, "Missing Baton snapshot fields. Check the pass instructions")
     require(not {"branch", "head", "related", "kind"} & fields.keys(), "Use live Git and an optional review_id")
     require(fields.get("status") in ("open", "blocked"), "Pass an open or blocked handoff")
@@ -103,7 +104,7 @@ def pickup(layout: Layout, note: Record) -> Record:
             comparison[field] = "verified" if live[field] == meta[field] else "contradicted"
     return {
         **note,
-        "project": layout.vault.item["project"],
+        "project": layout.project,
         "cutoff": meta["created"],
         "status": meta["status"],
         "live": live,
