@@ -7,7 +7,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 
 def key(label: str, identity: str) -> str:
@@ -36,6 +36,10 @@ def remote_key(origin: str) -> str | None:
         if url.scheme not in defaults or not url.hostname:
             return None
         host, path = url.hostname, url.path
+        if url.scheme in {"ssh", "git"}:
+            # Git sends the whole path, including literal ? and #, to upload-pack.
+            path = "/" + origin.split("://", 1)[1].partition("/")[2]
+        path = unquote(path, errors="surrogateescape")
         if port == defaults[url.scheme]:
             port = None
     path = path.rstrip("/").removesuffix(".git")

@@ -6,7 +6,7 @@ The installed `scripts/runtime.py` resolves assets from the sibling setup skill.
 
 Run `ready` in the target directory to see the current `project`. The same key appears in `zs_project` and groups both Base views. There is no checkout registration or network lookup.
 
-- Standard HTTPS, HTTP, Git, SSH and scp-style origins use the repository name and a short digest of the lowercased host, non-default port and case-sensitive path. Transport, credentials, trailing slash and final `.git` do not distinguish clones. URL queries and fragments are ignored. In scp syntax, `?` and `#` are literal path characters. Check that the visible repository name is safe for the vault.
+- Standard HTTPS, HTTP, Git, SSH and scp-style origins use the repository name and a short digest of the lowercased host, non-default port and case-sensitive path. Transport, credentials, trailing slash and final `.git` do not distinguish clones. URL paths are percent-decoded once. HTTP and HTTPS ignore queries and fragments. SSH and Git keep literal `?` and `#` in the path. An scp path is entirely literal, so its `%23` matches `%2523` in an SSH URL. Check that the visible repository name is safe for the vault.
 - Without a supported network origin, Git uses the canonical common Git directory. Linked worktrees and subdirectories share that identity. Separate local clones do not. Outside Git the current directory defines the project. Local keys use a simple name and a digest, never the full path.
 - Moving a local project or changing its origin can change the key. Settle pending operations first. Confirm matching keys before cross-machine pickup. Never change a remote or rewrite note metadata to bypass a mismatch. A matching key is a grouping aid, not proof of authority.
 

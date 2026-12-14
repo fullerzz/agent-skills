@@ -173,6 +173,24 @@ class BatonTests(BatonFixture):
         self.git("remote", "set-url", "origin", "ssh://git@example.org/srv/org/parser.git")
         self.assertEqual(self.catch("--id", KEY)["project"], project)
 
+    def test_ssh_url_decodes_once_and_scp_keeps_literal_percent_escapes(self) -> None:
+        ssh = "ssh://git@example.org/srv/org/"
+        scp = "git@example.org:/srv/org/"
+        self.git("remote", "add", "origin", ssh + "parser%23prod.git")
+        self.render_command(self.stage()["command"])
+        self.call("verify", "--id", KEY)
+        self.git("remote", "set-url", "origin", scp + "parser%23prod.git")
+        self.catch("--id", KEY, error="different project")
+        other = "d" * 32
+        self.render_command(self.call("pass", "--id", other, data=PASS, script=self.helper)["command"])
+        self.call("verify", "--id", other)
+        self.git("remote", "set-url", "origin", ssh + "parser%2523prod.git")
+        self.assertEqual(self.catch("--id", other)["verification"], "verified")
+        for url in (scp + "parser#prod.git", ssh + "parser#prod.git"):
+            self.git("remote", "set-url", "origin", url)
+            self.assertEqual(self.catch("--id", KEY)["verification"], "verified")
+            self.catch("--id", other, error="different project")
+
     def test_pickup_with_different_local_vault_id_requires_handoff_id(self) -> None:
         note = self.render_command(self.stage()["command"])
         sender = self.call("verify", "--id", KEY)
