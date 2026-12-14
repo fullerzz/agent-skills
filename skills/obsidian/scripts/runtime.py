@@ -175,6 +175,7 @@ def create(layout: Layout, key: str, fields: Record) -> Record:
     require(not request_path(temp, key).parent.exists(), "Request ID already in use")
     record = {
         "binding": layout.signature,
+        "vault_root": str(layout.vault.root),
         "project": layout.project,
         "payload": payload,
         "file": data["file"],
@@ -231,7 +232,13 @@ def verify(layout: Layout, key: str, wait: float) -> Record:
     op = operation(layout, key)
     record = json.loads(op.read_bytes())
     require(record.get("project") == layout.project, "Operation belongs to a different project")
-    require(record["binding"] == layout.signature, "Operation binding changed")
+    # Pending writes need the original render inputs. A completed note can be
+    # rechecked under the current verified layout in the same vault.
+    require(
+        record["binding"] == layout.signature
+        or ("sha256" in record and record.get("vault_root") == str(layout.vault.root)),
+        "Operation binding changed",
+    )
     require(not record.get("abandoned"), "Operation abandoned. Inspect live state before starting a new operation")
     if "sha256" in record:
         name = locate(layout, key)

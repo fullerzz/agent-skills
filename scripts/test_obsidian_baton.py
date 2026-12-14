@@ -154,6 +154,25 @@ class BatonTests(BatonFixture):
         self.git("remote", "set-url", "origin", "https://example.org/team/parser")
         self.catch("--id", KEY, error="different project")
 
+    def test_scp_literal_path_suffixes_do_not_alias_another_handoff(self) -> None:
+        keys = set()
+        self.git("remote", "add", "origin", "git@example.org:org/parser#prod.git")
+        self.render_command(self.stage()["command"])
+        self.call("verify", "--id", KEY)
+        for suffix in ("#dev", "?dev", "?prod", ""):
+            self.git("remote", "set-url", "origin", f"git@example.org:org/parser{suffix}.git")
+            self.catch("--id", KEY, error="different project")
+            keys.add(self.call("ready")["project"])
+        self.assertEqual(len(keys), 4)
+
+    def test_absolute_scp_path_matches_ssh_url(self) -> None:
+        self.git("remote", "add", "origin", "git@example.org:/srv/org/parser.git")
+        project = self.call("ready")["project"]
+        self.render_command(self.stage()["command"])
+        self.call("verify", "--id", KEY)
+        self.git("remote", "set-url", "origin", "ssh://git@example.org/srv/org/parser.git")
+        self.assertEqual(self.catch("--id", KEY)["project"], project)
+
     def test_pickup_with_different_local_vault_id_requires_handoff_id(self) -> None:
         note = self.render_command(self.stage()["command"])
         sender = self.call("verify", "--id", KEY)

@@ -18,23 +18,30 @@ def key(label: str, identity: str) -> str:
 
 def remote_key(origin: str) -> str | None:
     """Match standard SSH, scp and HTTPS clones. Preserve path case and non-default ports."""
-    if "://" not in origin:
-        scp = re.fullmatch(r"(?:[^/@:]+@)?([^/:]+):(.+)", origin)
+    if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", origin):
+        # An scp path is literal. URL parsing would discard everything after ? or #.
+        scp = re.fullmatch(r"(?:[^/@:]+@)?(\[[^\]]+\]|[^/@:]+):(.+)", origin)
         if not scp:
             return None
-        origin = f"ssh://{scp[1]}/{scp[2]}"
-    try:
-        url = urlsplit(origin)
-        port = url.port
-    except ValueError:
+        host = scp[1].strip("[]").lower()
+        port = None
+        path = scp[2] if scp[2].startswith("/") else "/" + scp[2]
+    else:
+        try:
+            url = urlsplit(origin)
+            port = url.port
+        except ValueError:
+            return None
+        defaults = {"ssh": 22, "https": 443, "http": 80, "git": 9418}
+        if url.scheme not in defaults or not url.hostname:
+            return None
+        host, path = url.hostname, url.path
+        if port == defaults[url.scheme]:
+            port = None
+    path = path.rstrip("/").removesuffix(".git")
+    if not path.strip("/"):
         return None
-    defaults = {"ssh": 22, "https": 443, "http": 80, "git": 9418}
-    if url.scheme not in defaults or not url.hostname:
-        return None
-    path = url.path.rstrip("/").removesuffix(".git")
-    if not path or not path.startswith("/"):
-        return None
-    endpoint = (url.hostname, None if port == defaults[url.scheme] else port, path)
+    endpoint = (host, port, path)
     return key(path.rsplit("/", 1)[-1], json.dumps(endpoint))
 
 

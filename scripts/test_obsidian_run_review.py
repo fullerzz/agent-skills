@@ -150,6 +150,22 @@ class RunReviewTests(RuntimeFixture):
         self.review("verify", "--id", pending["id"])
         self.assertEqual(self.review("prepare", data=audit)["id"], pending["id"])
 
+    def test_completed_review_survives_handoff_rerouting(self) -> None:
+        audit = self.audit(decision(2))
+        note, first = self.render_review(audit)
+        original = note.read_bytes()
+        self.config.write_text(self.config.read_text().replace('handoffs="Notes"', 'handoffs="Handoffs"'))
+        self.invoke("apply")
+        self.review("prepare", data=audit, error="setup-obsidian verify")
+        self.ready()
+        self.assertEqual(self.review("verify", "--id", first["id"])["disposition"], "already-present")
+        self.assertEqual(self.review("prepare", data=audit)["id"], first["id"])
+        self.assertEqual(list(note.parent.iterdir()), [note])
+        self.append()
+        successor, _ = self.render_review(self.audit(decision(2), decision(3)))
+        self.assertIn("[[" + first["path"][:-3] + "]]", successor.read_text())
+        self.assertEqual(note.read_bytes(), original)
+
     def test_clean_review_retry_later_turn_and_baton(self) -> None:
         audit = self.audit(decision(2))
         note, first = self.render_review(audit)

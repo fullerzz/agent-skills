@@ -134,6 +134,24 @@ class RuntimeTests(RuntimeFixture):
         moved.write_text(moved.read_text().replace('"', ""))
         self.assertIn("zs_kind: run", self.call("read", "--id", KEY)["content"])
 
+    def test_rerouting_preserves_pending_binding_and_completed_note_checks(self) -> None:
+        self.ready()
+        original = self.config.read_text()
+        pending = self.call("create", "--id", KEY, data=RUN)
+        path = self.render_command(pending["command"])
+        changed = original.replace('handoffs="Notes"', 'handoffs="Handoffs"')
+        self.config.write_text(changed)
+        self.invoke("apply")
+        self.ready()
+        self.call("verify", "--id", KEY, error="binding changed")
+        self.config.write_text(original)
+        self.ready()
+        self.call("verify", "--id", KEY)
+        self.config.write_text(changed)
+        self.ready()
+        path.write_text(path.read_text() + "My edit")
+        self.call("verify", "--id", KEY, error="edited")
+
     def test_retry_and_read_reject_move_into_other_kind_folder(self) -> None:
         self.config.write_text(self.config.read_text().split("handoffs=")[0])
         self.invoke("apply")
