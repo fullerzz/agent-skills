@@ -189,6 +189,32 @@ class ActivationTests(unittest.TestCase):
                 self.assertEqual(hook.probe_companion("codex")["session"]["status"], "untested")
             run.assert_not_called()
 
+    def test_unreadable_market_cannot_hide_a_conflicting_companion(self) -> None:
+        hidden = self.cache / "second/herdr-zstack"
+        hidden.mkdir(parents=True)
+        (self.cache / "first/herdr-zstack").mkdir(parents=True)
+        self.addCleanup(hidden.parent.chmod, 0o700)
+        hidden.parent.chmod(0)
+        if os.access(hidden.parent, os.X_OK):
+            self.skipTest("Caller can bypass directory permissions")
+        entry = {
+            "name": "herdr-zstack",
+            "installed": True,
+            "enabled": True,
+            "marketplaceName": "first",
+            "version": "1",
+        }
+        with (
+            patch.dict(os.environ, {"CODEX_HOME": str(self.codex_home), "HC_TERMINAL_ID": "t1"}),
+            patch("shutil.which", return_value="/fixture/tool"),
+            patch("subprocess.run", return_value=SimpleNamespace(stdout=json.dumps({"installed": [entry]}))) as run,
+        ):
+            result = hook.apply_control(self.path, "codex", "enable")
+        self.assertEqual(result["state"]["execution"], "native")
+        self.assertEqual(result["preflight"]["session"]["status"], "untested")
+        self.assertIn(str(hidden), result["reason"])
+        run.assert_called_once()
+
     def test_codex_checks_all_markets_under_one_deadline(self) -> None:
         for market in ("custom.1", "team-two"):
             (self.cache / market / "herdr-zstack/1").mkdir(parents=True)

@@ -279,6 +279,16 @@ def plugin_listing(argv: list[str], timeout: float) -> dict[str, Any] | list[Any
     return json.loads(result.stdout)
 
 
+def cached_companion(market: str) -> bool:
+    import stat
+
+    # is_dir() also suppresses access errors, which could hide a second installation.
+    try:
+        return stat.S_ISDIR(os.stat(os.path.join(market, "herdr-zstack")).st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
 def companion_metadata(host: str, cli: str) -> object:
     """Use the cache only to scope Codex queries. The CLI decides what is enabled."""
     import time
@@ -292,7 +302,7 @@ def companion_metadata(host: str, cli: str) -> object:
     base = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
     installed = []
     for market in sorted((base / "plugins/cache").iterdir()):
-        if not (market / "herdr-zstack").is_dir():
+        if not cached_companion(str(market)):
             continue
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", market.name):
             raise ValueError("Invalid companion marketplace name")
