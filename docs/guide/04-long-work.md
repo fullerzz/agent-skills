@@ -26,8 +26,6 @@ Needs review lists each snapshot with unresolved flags at the time of its audit.
 2. In a fresh session, confirm that the receiving machine uses the same vault and that both checkouts report the same automatic project key. Run setup once on the receiving machine if necessary. If the machines assign different local IDs to the same synced vault, give [Baton catch](../../skills/baton/SKILL.md#catch) the verified handoff ID. The sender’s link works only when the vault ID and note path match. Stop if the destination is uncertain.
 3. Compare the current head and local changes with the handoff. Recheck evidence and permissions at the source. A receipt may exist only on the sender. Return there for [recovery](./01-setup.md#obsidian-recovery) if a write is uncertain.
 
-See the [host verification matrix](../archive/obsidian-validation.md#obsidian-mvp) for the tested installation paths and remaining gaps.
-
 ## Earn trust before unattended work
 
 Before leaving a repeated workflow running:

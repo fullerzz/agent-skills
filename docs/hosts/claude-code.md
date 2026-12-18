@@ -1,6 +1,6 @@
 # Claude Code setup
 
-After host installation, invoke `/zstack:setup-obsidian` once per machine to complete [required Obsidian setup](../guide/01-setup.md#obsidian). Run `claude plugin list` to confirm the checkout path. Use `/zstack:baton` with the verified link or ID in a fresh session to catch a handoff. See [cross-host verification](../archive/obsidian-validation.md#obsidian-mvp).
+After host installation, invoke `/zstack:setup-obsidian` once per machine to complete [required Obsidian setup](../guide/01-setup.md#obsidian). Run `claude plugin list` to confirm the checkout path. Use `/zstack:baton` with the verified link or ID in a fresh session to catch a handoff.
 
 ## Native plugin
 
