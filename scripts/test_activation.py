@@ -25,6 +25,8 @@ class ActivationTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.path = hook.state_path(directory.name, "parent")
+        self.codex_home = Path(directory.name).resolve() / "codex"
+        self.cache = self.codex_home / "plugins/cache"
         self.report = {
             "companion": {"status": "supported", "path": "/fixture/companion"},
             "bootstrap": {"status": "supported"},
@@ -125,8 +127,11 @@ class ActivationTests(unittest.TestCase):
         self.assertFalse(Path(self.path).exists())
 
     def test_probe_consumes_host_listing_and_checks_caller_without_shell(self) -> None:
+        (self.cache / "market/herdr-zstack/1.0").mkdir(parents=True)
+        (self.cache / "market/herdr-zstack/old").mkdir()
+        (self.cache / "other/unrelated").mkdir(parents=True)
         for host in ("codex", "claude"):
-            root = "/fixture/codex/plugins/cache/market/herdr-zstack/1.0"
+            root = str(self.cache / "market/herdr-zstack/1.0")
             listing = (
                 {
                     "installed": [
@@ -149,23 +154,76 @@ class ActivationTests(unittest.TestCase):
                 listing: dict[str, Any] | list[dict[str, Any]] = listing,
                 root: str = root,
                 report: dict[str, Any] = report,
-                **kwargs: object,
+                host: str = host,
+                **kwargs: float,
             ) -> SimpleNamespace:
                 self.assertNotIn("shell", kwargs)
-                self.assertEqual(kwargs["timeout"], 45 if argv[1:4] == ["plugin", "list", "--json"] else 15)
                 if argv[1:4] == ["plugin", "list", "--json"]:
+                    self.assertEqual(argv[4:], ["--marketplace", "market"] if host == "codex" else [])
+                    self.assertTrue(0 < kwargs["timeout"] <= 45)
                     return SimpleNamespace(stdout=json.dumps(listing))
+                self.assertEqual(kwargs["timeout"], 15)
                 self.assertEqual(argv[:3], ["/bin/sh", root + "/scripts/preflight.sh", "/fixture/node"])
                 self.assertEqual(json.loads(Path(argv[-1]).read_text()), listing)
                 return SimpleNamespace(returncode=0, stdout=json.dumps(report))
 
             with (
                 self.subTest(host=host),
-                patch.dict(os.environ, {"HC_TERMINAL_ID": "t1", "CODEX_HOME": "/fixture/codex"}),
+                patch.dict(os.environ, {"HC_TERMINAL_ID": "t1", "CODEX_HOME": str(self.codex_home)}),
                 patch("shutil.which", side_effect=lambda name: "/fixture/" + name),
-                patch("subprocess.run", side_effect=run),
+                patch("subprocess.run", side_effect=run) as calls,
             ):
                 self.assertEqual(hook.probe_companion(host), report)
+                self.assertEqual(calls.call_count, 2)
+
+    def test_codex_never_falls_back_to_global_listing(self) -> None:
+        self.cache.mkdir(parents=True)
+        with (
+            patch.dict(os.environ, {"HC_TERMINAL_ID": "t1", "CODEX_HOME": str(self.codex_home)}),
+            patch("shutil.which", return_value="/fixture/tool"),
+            patch("subprocess.run") as run,
+        ):
+            for market in (None, "--invalid"):
+                if market:
+                    (self.cache / market / "herdr-zstack").mkdir(parents=True)
+                self.assertEqual(hook.probe_companion("codex")["session"]["status"], "untested")
+            run.assert_not_called()
+
+    def test_codex_checks_all_markets_under_one_deadline(self) -> None:
+        for market in ("custom.1", "team-two"):
+            (self.cache / market / "herdr-zstack/1").mkdir(parents=True)
+
+        def listing(market: str, *, enabled: bool = True) -> SimpleNamespace:
+            entry = {
+                "name": "herdr-zstack",
+                "installed": True,
+                "enabled": enabled,
+                "marketplaceName": market,
+                "version": "1",
+            }
+            return SimpleNamespace(stdout=json.dumps({"installed": [entry]}))
+
+        with (
+            patch.dict(os.environ, {"CODEX_HOME": str(self.codex_home), "HC_TERMINAL_ID": "t1"}),
+            patch("shutil.which", return_value="/fixture/tool"),
+            patch("time.monotonic", side_effect=[0, 1, 10]),
+            patch("subprocess.run", side_effect=[listing("custom.1", enabled=False), listing("team-two")]) as run,
+        ):
+            metadata = hook.companion_metadata("codex", "codex")
+            self.assertEqual(hook.bootstrap_root("codex", metadata), str(self.cache / "team-two/herdr-zstack/1"))
+            self.assertEqual([c.kwargs["timeout"] for c in run.call_args_list], [44, 35])
+            self.assertEqual([c.args[0][-1] for c in run.call_args_list], ["custom.1", "team-two"])
+
+        for second in (listing("team-two"), listing("other"), SimpleNamespace(stdout='{"installed": {}}')):
+            with (
+                patch.dict(os.environ, {"CODEX_HOME": str(self.codex_home), "HC_TERMINAL_ID": "t1"}),
+                patch("shutil.which", return_value="/fixture/tool"),
+                patch("subprocess.run", side_effect=[listing("custom.1"), second]) as run,
+            ):
+                result = hook.apply_control(self.path, "codex", "enable")
+                self.assertEqual(result["state"]["execution"], "native")
+                self.assertEqual(result["preflight"]["session"]["status"], "untested")
+                self.assertEqual(run.call_count, 2)
 
     def test_node_symlink_keeps_its_dispatch_name(self) -> None:
         node = Path(self.path).parent.parent / "node"
@@ -212,13 +270,14 @@ class ActivationTests(unittest.TestCase):
                 report = hook.probe_companion("claude")
             self.assertEqual(report["session"]["status"], "untested")
             self.assertEqual(report["bootstrap"]["status"], "failed")
+        (self.cache / "market/herdr-zstack").mkdir(parents=True)
         for error in (
             PermissionError("denied"),
             subprocess.TimeoutExpired("fixture", 15),
             subprocess.CalledProcessError(1, "fixture"),
         ):
             with (
-                patch.dict(os.environ, {"HC_TERMINAL_ID": "t1"}),
+                patch.dict(os.environ, {"HC_TERMINAL_ID": "t1", "CODEX_HOME": str(self.codex_home)}),
                 patch("shutil.which", return_value="/fixture/node"),
                 patch("subprocess.run", side_effect=error) as run,
             ):
