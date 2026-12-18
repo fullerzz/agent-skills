@@ -28,4 +28,4 @@ Use the installed companion's [operations](https://github.com/fullerzz/herdr-zst
 
 ## Codex launch requirements {#known-codex-shared-daemon-issue}
 
-Follow the companion's current [launch instructions](https://github.com/fullerzz/herdr-zstack/blob/main/skills/hc-workflow/references/operations.md#3-launch) for Codex flags and host readiness. The earlier local plugin proposal is retained only as an [archived snapshot](../archive/herdr-plugin-plan.md).
+Follow the companion's current [launch instructions](https://github.com/fullerzz/herdr-zstack/blob/main/skills/hc-workflow/references/operations.md#3-launch) for Codex flags and host readiness.

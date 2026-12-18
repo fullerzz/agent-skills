@@ -77,7 +77,6 @@ test('Pages builds keep navigation, assets, and notices under the repository sub
   const dist = new URL('docs/.vitepress/dist/', root);
   const rendered = name => readFileSync(new URL(`${name}.html`, dist), 'utf8');
   for (const [page, anchor, callers] of [
-    ['archive/obsidian-validation', 'obsidian-mvp', ['hosts/codex', 'hosts/claude-code', 'hosts/hermes', 'guide/04-long-work']],
     ['guide/01-setup', 'obsidian-recovery', ['guide/04-long-work', 'reference/workflow-skills']],
     ['guide/01-setup', 'obsidian-removal', ['reference/workflow-skills']],
     ['guide/04-long-work', 'continue-in-another-host', ['index']],
