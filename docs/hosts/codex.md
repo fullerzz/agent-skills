@@ -25,7 +25,7 @@ The packaging command requires a Git checkout and refreshes `dist/zstack` from t
 
 The source and staged package use the native manifest because CLI 0.160.0 discovered its hook there, while a portable root manifest's OpenAI extension did not expose the hook on that tested host.
 
-Start a new session. Plugin skills appear with names such as `zstack:how` and `zstack:z-mode`; select them through the skill picker. In a historical run before the Python skill was added, CLI 0.160.0 discovered the then-current 48 skills in an isolated installation. Discovery of the current package has not been verified in a fresh host session; see [validation](../validation.md) for the tested behavior and remaining live checks.
+Start a new session. Plugin skills appear with names such as `zstack:how` and `zstack:z-mode`; select them through the skill picker. In a historical run before the Python skill was added, CLI 0.160.0 discovered the then-current 48 skills in an isolated installation. Discovery of the current package has not been verified in a fresh host session.
 
 The plugin enables automatic selection for `how` and `why` for read-only code explanation and historical rationale, and for `python-best-practices` for Python work. Codex uses their `agents/openai.yaml` policies; their shared `disable-model-invocation` flags retain explicit invocation in Claude Code. Codex and Claude Code can also select `pr` on an explicit request to open or update a PR or MR. Select z-mode through the installed skill picker when you want its engineering style; installation does not activate it.
 
@@ -89,7 +89,7 @@ Confirm `zstack@zstack-local` is installed and enabled. In a new session, check 
 | `z-agent` or `comment-sicko` is unavailable | Plugin installation alone does not register roles. Follow [Native agents](#native-agents) to copy the desired TOML into your personal agents directory, then start a new session; use available native workers otherwise. |
 | CLI reports it could not create PATH aliases | Check the command's exit status and output. This is a Codex CLI startup warning, not a zstack hook error. In the recorded sandbox check, help and plugin listing still succeeded. |
 
-Installed/enabled status proves registration, not skill execution. See the [validation record](../validation.md) for observed host behavior and remaining gaps.
+Installed/enabled status proves registration, not skill execution.
 
 ## Install
 
@@ -143,7 +143,7 @@ Project agent discovery requires a trusted project and enabled native agents. Co
 :::
 
 ::: warning Version-specific limit
-On the tested CLI 0.160.0, delegated runs needed a persistent session: `exec --ephemeral` failed child rollout creation. See the [validation record](../validation.md).
+On the tested CLI 0.160.0, delegated runs needed a persistent session: `exec --ephemeral` failed child rollout creation.
 :::
 
 New tasks, fix rounds, and retries use fresh agents with consolidated briefs. Reuse requires costly agent-held state; stop or drain an old writer before assigning its files to a replacement. See the [native lifecycle contract](../../skills/z-mode/references/native-hosts.md#agent-lifecycle).
@@ -169,6 +169,5 @@ Use a saved task handoff when native history is unavailable. Resources resolve f
 - [Skills documentation](https://learn.chatgpt.com/docs/build-skills)
 - [Native subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 - [Plugin packaging and hook trust](https://developers.openai.com/plugins/build/plugins)
-- [Local validation results](../validation.md)
 
 Documented discovery is distinct from behavior proven by this checkout's tests.

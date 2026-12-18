@@ -68,7 +68,7 @@ Confirm `zstack@zstack-local` is enabled. In a new session, run `/agents` to con
 | A control reports `z-mode state not changed` with `Operation not permitted` or `Read-only file system` | The Bash sandbox blocks plugin data writes. Approve the unsandboxed rerun, or run the control with the `!` prefix or outside Claude Code. |
 | New agent file is missing | `plugin.json` must list every `agents/claude/*.md` file; `uv run scripts/validate.py` reports omissions. |
 
-Enabled status proves registration, not skill execution. See the [validation record](../validation.md) for observed host behavior and remaining gaps.
+Enabled status proves registration, not skill execution.
 
 ## Install
 
@@ -153,4 +153,3 @@ If history cannot be verified, use a labeled digest or handoff. Skill resources 
 - [Skills](https://code.claude.com/docs/en/skills)
 - [Subagents](https://code.claude.com/docs/en/sub-agents)
 - [Project memory rules](https://code.claude.com/docs/en/memory)
-- [Local validation](../validation.md)

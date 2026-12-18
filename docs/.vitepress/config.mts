@@ -118,7 +118,6 @@ export default defineConfig({
         text: 'Project',
         collapsed: true,
         items: [
-          { text: 'Validation', link: '/validation' },
           { text: 'Provenance', link: '/provenance' },
           { text: 'License notices', link: `${base}third-party-notices.txt` },
           { text: 'Adaptation plan', link: '/adaptation-plan' },
