@@ -76,7 +76,7 @@ Explain how this command parses arguments. Keep this read-only and cite the sour
 
 Explicit-only workflows retain their invocation policy. The mode reads relevant companion instructions when you select it. Simple work runs directly; broader investigations can use native agents. Missing capabilities and independent coverage are reported.
 
-See [Codex setup](docs/hosts/codex.md), [Claude Code setup](docs/hosts/claude-code.md), [Hermes setup](docs/hosts/hermes.md), and the [guide](docs/guide/README.md). Runtime evidence and remaining gaps are recorded in [validation](docs/validation.md).
+See [Codex setup](docs/hosts/codex.md), [Claude Code setup](docs/hosts/claude-code.md), [Hermes setup](docs/hosts/hermes.md), and the [guide](docs/guide/README.md).
 
 ## Remove
 

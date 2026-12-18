@@ -270,6 +270,53 @@ def validate_probe(report: object, code: int, root: str, terminal: str) -> dict[
     return report
 
 
+def plugin_listing(argv: list[str], timeout: float) -> dict[str, Any] | list[Any]:
+    import subprocess
+
+    if timeout <= 0:
+        raise subprocess.TimeoutExpired(argv, 45)
+    result = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=True)  # noqa: S603
+    return json.loads(result.stdout)
+
+
+def cached_companion(market: str) -> bool:
+    import stat
+
+    # is_dir() also suppresses access errors, which could hide a second installation.
+    try:
+        return stat.S_ISDIR(os.stat(os.path.join(market, "herdr-zstack")).st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
+def companion_metadata(host: str, cli: str) -> object:
+    """Use the cache only to scope Codex queries. The CLI decides what is enabled."""
+    import time
+    from pathlib import Path
+
+    command = [cli, "plugin", "list", "--json"]
+    if host != "codex":
+        return plugin_listing(command, 45)
+
+    deadline = time.monotonic() + 45
+    base = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    installed = []
+    for market in sorted((base / "plugins/cache").iterdir()):
+        if not cached_companion(str(market)):
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", market.name):
+            raise ValueError("Invalid companion marketplace name")
+        listing = plugin_listing([*command, "--marketplace", market.name], deadline - time.monotonic())
+        if not isinstance(listing, dict) or not isinstance(listing.get("installed"), list):
+            raise ValueError("Invalid Codex plugin listing")
+        for entry in listing["installed"]:
+            if entry.get("name") == "herdr-zstack":
+                if entry.get("marketplaceName") != market.name:
+                    raise ValueError("Companion marketplace does not match the requested scope")
+                installed.append(entry)
+    return {"installed": installed}
+
+
 def probe_companion(host: str) -> dict[str, Any]:
     """Capture host metadata and consume the companion's verified, read-only launcher."""
     import shutil
@@ -285,13 +332,10 @@ def probe_companion(host: str) -> dict[str, Any]:
         cli, node = shutil.which(host), shutil.which("node")
         if not cli or not node:
             raise ValueError("Host CLI or Node is missing from PATH")
-        listing = subprocess.run(  # noqa: S603 - Installed host CLI, fixed read-only argv.
-            [cli, "plugin", "list", "--json"], capture_output=True, text=True, timeout=45, check=True
-        )
-        metadata = json.loads(listing.stdout)
+        metadata = companion_metadata(host, cli)
         root = bootstrap_root(host, metadata)
         with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as file:
-            file.write(listing.stdout)
+            json.dump(metadata, file)
             file.flush()
             result = subprocess.run(  # noqa: S603 - Host-selected companion validates metadata before probing.
                 [
