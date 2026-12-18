@@ -24,7 +24,7 @@ The selected playbook still decides scope, whether to delegate, ownership and ac
 
 ## Pause, pickup and cleanup
 
-Use the installed companion's [operations](https://github.com/fullerzz/herdr-zstack/blob/main/skills/hc-workflow/references/operations.md#pause-and-pickup) and [worker lifecycle](https://github.com/fullerzz/herdr-zstack/blob/main/docs/worker-lifecycle.md). Reconcile live assignments before input; never replay a saved brief automatically. See [long work and handoffs](04-long-work.md) for zstack's handoff requirements
+Use the installed companion's [operations](https://github.com/fullerzz/herdr-zstack/blob/main/skills/hc-workflow/references/operations.md#pause-and-pickup) and [worker lifecycle](https://github.com/fullerzz/herdr-zstack/blob/main/docs/worker-lifecycle.md). Reconcile live assignments before input; never replay a saved brief automatically. See [long work and handoffs](04-long-work.md) for zstack's handoff requirements.
 
 ## Codex launch requirements {#known-codex-shared-daemon-issue}
 
