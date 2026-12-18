@@ -1,5 +1,7 @@
 # Claude Code setup
 
+After host installation, invoke `/zstack:setup-obsidian` once per machine to complete [required Obsidian setup](../guide/01-setup.md#obsidian). Run `claude plugin list` to confirm the checkout path. Use `/zstack:baton` with the verified link or ID in a fresh session to catch a handoff.
+
 ## Native plugin
 
 This checkout is also a Claude Code plugin. `.claude-plugin/plugin.json` registers the shared `skills/`, the `hooks/hooks.json` session hook, and the two `agents/claude/` roles. `.claude-plugin/marketplace.json` lists it as `zstack@zstack-local` with source `./`, so Claude Code loads the plugin in place from this checkout. There is no packaging step. The hook needs uv on the execution host.

@@ -6,6 +6,32 @@ Codex permits automatic selection for the read-only `how` and `why` skills and f
 
 Delegated workflows use native host agents by default, or [Herdr execution](#herdr-workflow) when selected explicitly or automatically by z-mode in a verified live hc terminal. Native agents inherit model configuration; Herdr-launched CLIs use their own settings. Both retain bounded concurrency and isolated write ownership. Independent runs are not proof of provider diversity. Reports disclose unavailable agents and incomplete coverage. A workflow request does not independently authorize commits, publication, messages, or tracker writes.
 
+## Obsidian {#obsidian}
+
+Invoke the shared [obsidian skill](../../skills/obsidian/SKILL.md) explicitly. In Codex select `zstack:obsidian`, in Claude Code use `/zstack:obsidian`, and in Hermes load `zstack:obsidian` via `skill_view`. For linked installs use the examples below.
+
+| Host | Example invocation |
+| --- | --- |
+| Codex | `$obsidian Check readiness in this checkout.` |
+| Claude Code | `/obsidian Read the zstack note at Notes/Transferred handoff.md.` |
+
+### Expected result
+
+The runtime verifies the machine vault and installed assets, then derives the project key from the current checkout. A requested snapshot returns its ID, verified path and Obsidian link. An identical retry reuses the note. Edits, duplicate IDs or incomplete renders require reconciliation. See the [note contract](../../skills/obsidian/references/note-contract.md) for fields and recovery. Setup owns template installation. See [recovery](../guide/01-setup.md#obsidian-recovery) and [removal](../guide/01-setup.md#obsidian-removal). Baton uses this runtime for handoffs. Show Me Your Work uses it for audited run reviews.
+
+## Set up Obsidian {#setup-obsidian}
+
+Use [setup-obsidian](../../skills/setup-obsidian/SKILL.md) explicitly once per machine after host installation. Preview the vault configuration and changes before applying them. Run doctor to diagnose missing dependencies or conflicting assets. Verify renders two note types and checks the Open handoffs and Needs review views with synthetic data.
+
+| Host | Example invocation |
+| --- | --- |
+| Codex | `$setup-obsidian doctor` |
+| Claude Code | `/setup-obsidian doctor` |
+
+### Expected result
+
+Separate results for installed software, configured resources and the live render. See the [setup guide](../guide/01-setup.md#obsidian) for prerequisites.
+
 ## Herdr workflow {#herdr-workflow}
 
 `herdr-workflow` is a compatibility entrypoint for the installed **herdr-zstack:hc-workflow** companion. Zstack owns session selection and the normal playbook's scope, authority and acceptance. Herdr-zstack owns native hc preflight, launch, collection, pause, pickup and cleanup; use its [installation guide](https://github.com/fullerzz/herdr-zstack/blob/main/docs/installation.md), [skill](https://github.com/fullerzz/herdr-zstack/blob/main/skills/hc-workflow/SKILL.md) and [operations](https://github.com/fullerzz/herdr-zstack/blob/main/skills/hc-workflow/references/operations.md).
@@ -106,31 +132,29 @@ Defaults to explicit-only invocation. Project paths are .agents/skills for Codex
 
 ## Baton {#baton}
 
-You want to hand work to another agent, harness, session, or machine, or pick up work another agent left, and Atuin captures your agent threads.
+Pass work to a fresh agent, session or machine through a verified Obsidian handoff. History capture is optional.
 
 | Host | Example invocation |
 | --- | --- |
-| Codex | `$baton pass` or `$baton catch the last agent's work on this branch` |
-| Claude Code | `/baton pass` or `/baton catch the last agent's work on this branch` |
-| Hermes | `Load zstack:baton with skill_view and catch the last agent's work on this branch.` |
+| Codex | `$baton pass` or `$baton catch <handoff ID>` |
+| Claude Code | `/baton pass` or `/baton catch <handoff ID>` |
+| Hermes | `Load zstack:baton with skill_view and catch <handoff ID>.` |
 
 The Codex and Claude Code rows are linked-install examples. For native plugins, select `zstack:baton` through the Codex skill picker or invoke `/zstack:baton pass` in Claude Code.
 
 ### How it works
 
-`pass` stops at a safe point and writes a short card with the goal, checkout state, claims, authority, open items, and next action. It records every decision, correction, and constraint that still governs the remaining work. The Atuin thread ID, handoff time, and a few quoted anchors let the receiver look up supporting evidence.
+`pass` stops at an atomic boundary and creates one note with the goal, first action, decisions, constraints, Git snapshot, local gaps, claims, evidence and authority references. A related run review can be linked by ID. Private checkout and worker details stay in the local pause record.
 
-Start a fresh session in the destination checkout and invoke `catch` with the card or its file path. The receiver checks live state and can proceed directly when that explains the next step. If an earlier decision, result, or permission matters, it looks up the relevant evidence. Without a card, it finds the thread by repository, branch, title, and recency, asks when several fit, and reads the thread's ending and the user's messages to reconstruct the handoff.
+In a fresh destination session, invoke `catch` with the link or exact ID. The receiver compares the branch and head, checks current PR and CI state, and verifies relevant claims and original permissions. Later restrictions still apply. A historical v1 card remains readable. A cold investigation uses scoped history only when requested.
 
 ### Expected result
 
-From `pass`, a card in chat, or beside the pause note when pausing. From `catch`, the resume point, inherited and refreshed facts, any gaps, the IDs of any threads consulted, and a verdict with its source for each claim the next action depends on.
+Pass returns a verified link, ID, path and next action. An incomplete pass reports the failed step and recovery ID. Catch returns inherited and refreshed facts, claim verdicts, remaining gaps and the next action. Read-only pickup leaves the note unchanged.
 
 ### Dependencies and limits
 
-Explicit-only on all hosts. History lookups use the Atuin MCP server or the `atuin threads` and `atuin search` CLI with thread capture and its daemon. Without capture, Baton uses the pause-safely and session-pickup playbooks. The card and live checks cover uncommitted files, live processes, Herdr state, and gaps in captured tool output. Matching recorded commands to a thread uses agent, directory, and time, so matches are labeled as inferred.
-
-If you explicitly ask to import the conversation into another harness, Baton prints the `atuin threads resume --in` command for you to run. Invoke `catch` with the card in the imported session. The card stays in chat or the task directory. A PR, tracker, or message gets a summary without transcript quotes, and only when you ask. Pasting a card passes along the sender's account of your permissions. Before relying on inherited permission to commit, push, merge, or send a message, catch verifies your own grant at its source and checks for later changes.
+Run [setup-obsidian](#setup-obsidian) and verify the current templates first. Baton is explicit-only. Atuin thread capture can supply additional evidence. Transcript import requires an explicit request and a user-run resume command. Only a successful pickup with separate write permission can mark the handoff resumed.
 
 [Full baton instructions](https://github.com/fullerzz/agent-skills/blob/main/skills/baton/SKILL.md)
 
@@ -684,8 +708,8 @@ A long-running task needs a durable record of decisions and their evidence.
 
 | Host | Example invocation |
 | --- | --- |
-| Codex | `$show-me-your-work Keep a local decision trail for this migration at .audit/api-migration.tsv.` |
-| Claude Code | `/show-me-your-work Keep a local decision trail for this migration at .audit/api-migration.tsv.` |
+| Codex | `$show-me-your-work Keep a migration trail and save the audited review in Obsidian.` |
+| Claude Code | `/show-me-your-work Keep a migration trail and save the audited review in Obsidian.` |
 
 ### How it works
 
@@ -693,11 +717,11 @@ The agent maintains one append-only TSV with ts, phase, decision, why, evidence,
 
 ### Expected result
 
-A canonical local log and an Attention section identifying the reviewer and flags, or no flags. Wrong entries receive superseding rows.
+The canonical local log, a verified Obsidian review link and ID, and a final Attention section naming the reviewer and any flags. Wrong entries receive superseding rows. The review preserves scoped row numbers and reversal reasons. A later handback links to its predecessor.
 
 ### Dependencies and limits
 
-Defaults to an uncommitted working artifact. The bundled log helper resolves from the loaded skill’s real directory and sanitizes tabs, newlines, and spreadsheet formula prefixes. History gaps and parent-only review are labeled. Commit requires authorization.
+Defaults to an uncommitted working artifact. The bundled log helper resolves from the loaded skill’s real directory and sanitizes tabs, newlines, and spreadsheet formula prefixes. History gaps and parent-only review are labeled. [Run reviews](../guide/04-long-work.md#review-a-run-in-obsidian) require verified templates and vault write authority. Without either, the review stays pending. Commit requires separate authorization.
 
 [Full show-me-your-work instructions](https://github.com/fullerzz/agent-skills/blob/main/skills/show-me-your-work/SKILL.md)
 

@@ -22,7 +22,7 @@ hero:
 features:
   - icon: <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
     title: Shared skills
-    details: 63 skills, 24 engineering principles, and 22 workflow playbooks live once in skills/ and serve all three hosts.
+    details: 65 skills, 24 engineering principles, and 22 workflow playbooks live once in skills/ and serve all three hosts.
     link: /skills
     linkText: Browse the catalog
   - icon: <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg>
@@ -75,6 +75,8 @@ In Hermes, ask to load `zstack:how` with `skill_view`. Decline any Node dependen
 Select `zstack:how` in the Codex skill picker or invoke `/zstack:how` in Claude Code to check discovery. Review Codex hook trust separately; installation does not activate z-mode. See plugin setup, updates, and removal for [Codex](./hosts/codex.md#native-plugin) and [Claude Code](./hosts/claude-code.md#native-plugin).
 
 The [linked installer](./guide/01-setup.md#linked-installer) supports both hosts with `--host both` and project scope with `--project "/absolute/path/to/project"`. It installs native agent copies; the Codex plugin does not. See [updates and safe removal](./guide/01-setup.md) before moving a linked checkout.
+
+After installation, complete [Obsidian setup](./guide/01-setup.md#obsidian) with Desktop, the CLI, Bases and Templater. [Continue in another host](./guide/04-long-work.md#continue-in-another-host) with a verified run review and Baton handoff.
 
 ## Workflow
 

@@ -10,6 +10,22 @@ Native background or scheduling features can be used when verified and requested
 
 A program that outlives any single agent, such as a multi-day migration across many PRs and workers, goes to [figure-it-out](../../skills/figure-it-out/SKILL.md). It designs a scoped workflow for that program. The workflow uses native execution by default or [Herdr when selected explicitly or automatically by z-mode in a verified live hc terminal](herdr.md). [show-me-your-work](../../skills/show-me-your-work/SKILL.md) keeps an append-only TSV trail.
 
+## Review a run in Obsidian
+
+Complete [setup-obsidian](../reference/workflow-skills.md#setup-obsidian) first. For older templates, [settle pending requests](../../skills/setup-obsidian/SKILL.md#apply) with the previous runtime, then apply and verify the upgrade.
+
+Ask [Show Me Your Work](../reference/workflow-skills.md#show-me-your-work) to keep the decision trail and save the audited run review in the selected vault. The TSV remains the append-only source. The review opens with Attention, who reviewed the trail, whether the transcript was available, the outcome and the next action. Follow the numbered decisions back to the local log for the evidence and the reasons behind reversals.
+
+The coordinator returns a verified link and ID, then ends the chat reply with Attention. An unchanged retry reuses the note. Later findings or decisions produce a linked successor. Baton can link the verified review by ID. A pause before audit completion references the local trail and marks the review pending. Local logging alone grants no vault write.
+
+Needs review lists each snapshot with unresolved flags at the time of its audit. A clean follow-up leaves the earlier flagged note in that view. Check its backlinks for a later review.
+
+### Continue in another host
+
+1. In the sending checkout, ask Show Me Your Work to audit the trail and save the review. Give Baton the verified review ID when requesting a pass.
+2. In a fresh session, confirm that the receiving machine uses the same vault and that both checkouts report the same automatic project key. Run setup once on the receiving machine if necessary. If the machines assign different local IDs to the same synced vault, give [Baton catch](../../skills/baton/SKILL.md#catch) the verified handoff ID. The sender’s link works only when the vault ID and note path match. Stop if the destination is uncertain.
+3. Compare the current head and local changes with the handoff. Recheck evidence and permissions at the source. A receipt may exist only on the sender. Return there for [recovery](./01-setup.md#obsidian-recovery) if a write is uncertain.
+
 ## Earn trust before unattended work
 
 Before leaving a repeated workflow running:
@@ -31,27 +47,27 @@ Catch-up stays read-only, composing comparisons in chat from existing evidence w
 
 ## Save a handoff
 
-With Herdr enabled, include the execution preference, machine/session, task-to-agent/pane assignments, write scopes, artifact evidence, and remaining processes. Reconcile live state before resuming; a saved prompt is not permission to resend it. [Pause and resume behavior](herdr.md#turn-it-off-pause-or-resume) explains why client detach does not pause workers.
-
-If durable execution is unavailable, [pause safely](../../skills/z-mode/playbooks/pause-safely.md) saves:
-
-- Branch and SHAs
-- Dirty files
-- Evidence and decisions
-- Granted authority
-- The exact next action
+Run [setup-obsidian](../reference/workflow-skills.md#setup-obsidian) once per machine. Before upgrading, [reconcile pending requests](../../skills/setup-obsidian/SKILL.md#apply) with the previous version. Then preview, apply and verify the updated Baton template. Then invoke [Baton](../reference/workflow-skills.md#baton) at a safe stopping point.
 
 ::: code-group
 
 ```text [Claude Code]
-/z-mode pause; record the exact resume action
+/zstack:baton pass
+/zstack:baton catch <handoff link or ID>
 ```
 
-```text [Codex]
-$z-mode pause; record the exact resume action
+```text [Codex linked install]
+$baton pass
+$baton catch <handoff link or ID>
 ```
 
 :::
+
+Pass returns a verified Obsidian link and ID. Start a fresh session in the destination checkout and use catch with that locator. On another machine, confirm successful verification from the sender before relying on a recovery ID. The note leads with the first action and records the goal, corrections, restrictions, Git state and evidence pointers. Catch checks the live checkout, PR and CI. Missing private evidence stays an explicit gap. If a grant changed after the handoff, the newer restriction governs. Read-only pickup leaves the note open.
+
+[Pause safely](../../skills/z-mode/playbooks/pause-safely.md) preserves an operational record under `.agent-work/<slug>/`. A pause alone grants no vault write. Without a requested or previously authorized shared handoff, recovery stays local. Keep local files, source paths and worker bindings on the source machine. The note cannot transfer dirty work or restart processes. [Herdr pause and resume](herdr.md#turn-it-off-pause-or-resume) explains how to reconcile live workers.
+
+If rendering fails, keep the ID and verify before retrying. Worker shutdown and the operational record remain necessary even when the handoff is incomplete. Older v1 cards remain readable. Never paste a transcript into the vault.
 
 ## Capture your working conventions
 

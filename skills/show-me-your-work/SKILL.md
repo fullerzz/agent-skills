@@ -1,12 +1,12 @@
 ---
 name: show-me-your-work
-description: "Keep a reviewable decision trail for long-running or unattended work: a local TSV log with one row per decision (what, why, evidence, result). Commit only when authorized. Use for /show-me-your-work, autonomous or multi-phase runs, or work a human reviews after stepping away."
+description: "Keep an append-only decision trail for long-running work, audit evidence and hand back a verified Obsidian run review with Attention in chat. Use for /show-me-your-work, autonomous and multi-phase runs."
 disable-model-invocation: true
 ---
 
 # Show me your work
 
-Keep one canonical log.
+Keep one canonical local TSV. A completed handback also needs one verified [Obsidian run review](#hand-back-the-audited-run) of the audited snapshot.
 
 ## The format
 
@@ -39,7 +39,7 @@ Resolve the loaded skill's real directory first and use its absolute quoted help
 
 Log decision points and checkpoints, not every action: a fork chosen, a unit completed with its verification result, a pivot or revert with its trigger, a blocker surfaced, a gate fixed. For loop runs, one row per iteration. Skip the trivial and self-evident.
 
-A run is one agent conversation, including its later turns and any summary of it. A pickup, a replacement agent, or a new chat starts a new run. When a run adds to a log that already has rows, its first row has phase `start`, and so does its first row after another run's `start` row. So a run that comes back to a log in a later turn first reads the log's last rows to see whether another run wrote since. A `start` row names the `ts` range of the rows before it that this run did not write, and its evidence names this run, such as its agent id. Use phase `start` for nothing else.
+A run is one agent conversation, including its later turns and any summary of it. A pickup, a replacement agent, or a new chat starts a new run. When a run adds to a log that already has rows, its first row has phase `start`, and so does its first row after another run's `start` row. So a run that comes back to a log in a later turn first reads the log's last rows to see whether another run wrote since. A `start` row names the `ts` range of the rows before it that this run did not write, and its evidence names this run, such as its agent id. Use phase `start` for nothing else. Keep its evidence cell identical across all starts for the same run and distinct from other runs. Track the physical line of the first decision and each boundary locally. Timestamps can repeat.
 
 ## Where it lives
 
@@ -54,7 +54,7 @@ Commit it only when the user's request authorizes a commit and a reviewer needs 
 
 ## Audit the log against the transcript
 
-At the end of the run, before handing back, check the log told the truth. Follow [scoped session evidence](../z-mode/references/history.md). Read only this run's verified transcript or explicitly label a digest-based audit. Walk this run's rows against what actually happened. Each stretch of them begins at one of this run's `start` rows, or at the first row if this run created the log, and ends at the next `start` row of another run:
+Before auditing, [inspect the exact run](references/run-review.md#select-the-run) and retain its snapshot fingerprint. At the end of the run, before handing back, check the log told the truth. Follow [scoped session evidence](../z-mode/references/history.md). Read only this run's verified transcript or explicitly label a digest-based audit. Walk this run's rows against what actually happened. Each stretch of them begins at one of this run's `start` rows, or at the first row if this run created the log, and ends at the next `start` row of another run:
 
 - Check that every row maps to a real decision or action.
 - Check that each row's evidence resolves and shows what the row claims.
@@ -72,6 +72,14 @@ Before handing back, use a fresh native read-only reviewer under the [native con
 - Gaps the user would otherwise miss on a casual skim.
 
 Every reply for a run that produced a trail ends with an "Attention" section. Lead with the reviewer's actual identity/model if exposed (otherwise `identity unavailable` or `parent-only`), then list each flag pointing to specific rows or moments. "No flags" is a valid value. The model name is not.
+
+## Hand back the audited run
+
+1. Finish the transcript or digest audit, append corrections and complete the independent review above, or label the coverage gap. Reinspect after any append. Reconcile changes with the audit and reviewer before preparing the note. Leave other runs’ decisions out. Keep the original log append-only.
+2. The coordinator alone exports. Check that the user requested the vault review or existing authority covers this write to the selected vault. A request for local logging alone, an automatic stop or a read-only inspection grants no vault write. If unavailable, report **review pending** with the trail location and outstanding step. Never replace the review with a different export.
+3. Follow [the run review procedure](references/run-review.md) to prepare and verify the note. Lead with unresolved flags, actual reviewer coverage, transcript or digest status, outcome and next action. Explain each choice, result and reversal with scoped evidence. Use only approved summaries. Do not copy raw transcript, credentials, private paths, session identifiers or tool output.
+4. Return the local TSV path, verified review link and ID, or **review incomplete** with the failed step and recovery ID if available. Include the ID in an authorized [Baton pass](../baton/SKILL.md#pass). If pausing before completion, identify the local trail by safe reference and label the review pending. Never advertise pending work as verified.
+5. End the chat reply with **Attention** even if export failed or was unauthorized. Match the reviewer and unresolved flags in the audit. Nothing in the note replaces this section.
 
 ## Reviewing the trail
 
