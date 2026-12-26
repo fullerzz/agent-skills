@@ -839,6 +839,8 @@ Invoke `land-pr` to babysit one existing PR through squash merge. Omit the argum
 
 Linked installs use `$land-pr` or `/land-pr`. Invoking the skill authorizes the agent to verify human and automated feedback, commit and push fixes to the PR branch, reply to reviews, resolve addressed threads, retry transient CI failures and squash merge. Add “don’t merge” to stop at merge-ready or “status only” for one read-only check.
 
+The agent reassesses trust on each new head. Forks and other untrusted changes require disposable verification without credentials or access to the publication checkout. If isolation is unavailable, the agent reports the blocker before running PR code. Fixes can only fast-forward the source branch from the exact commit reviewed.
+
 The agent watches during the session and checks each new head for fresh feedback and CI results. It merges only when all applicable checks pass, required reviews are satisfied and the forge can squash the verified commit. You get the PR link, fixes, check results and merge SHA, or the exact blocker. Opening a PR with [pr](#pr) leaves this workflow off.
 
 [Full land-pr instructions](https://github.com/fullerzz/agent-skills/blob/main/skills/land-pr/SKILL.md)
