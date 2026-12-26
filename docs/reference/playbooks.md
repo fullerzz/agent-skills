@@ -188,7 +188,7 @@ Define 3–6 held-out criteria, isolate candidate directories, issue identical u
 
 ## PR status and remediation {#playbook-babysit}
 
-Check PR state or drive explicitly requested remediation.
+Check PR state or drive explicitly requested remediation. To authorize the full workflow through squash merge, invoke [land-pr](workflow-skills.md#land-pr).
 
 ```text
 Codex: $z-mode Check PR 42 status in one read-only pass.
