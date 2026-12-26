@@ -449,7 +449,7 @@ class ValidateTests(unittest.TestCase):
                 implicit.add(skill.name)
         self.assertEqual(implicit, {"how", "why", "pr", "python-best-practices"})
         self.assertIsNot(frontmatter(skills / "pr" / "SKILL.md").get("disable-model-invocation"), True)
-        for name in (implicit - {"pr"}) | {"ketchup", "in-your-own-words"}:
+        for name in (implicit - {"pr"}) | {"ketchup", "in-your-own-words", "land-pr"}:
             self.assertIs(frontmatter(skills / name / "SKILL.md")["disable-model-invocation"], True)
 
     def test_native_plugin_requires_packaged_hook_and_license(self) -> None:
